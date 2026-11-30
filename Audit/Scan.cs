@@ -6,7 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace RiskTrace;
+namespace BeautifyCode;
 
 internal sealed class Scan
 {
@@ -17,7 +17,7 @@ internal sealed class Scan
     internal int FindingCount => Findings.Count(f=>f.Rule!="LIBRARY-DECLARATION");
     internal readonly List<BaselineResult> Controls = new();
     internal int Files;
-    internal readonly string BackupFolder = Path.Combine(Path.GetTempPath(),"RiskTrace","Backups",Guid.NewGuid().ToString("N"));
+    internal readonly string BackupFolder = Path.Combine(Path.GetTempPath(),"BeautifyCode","Backups",Guid.NewGuid().ToString("N"));
     readonly Dictionary<string,byte[]> snapshots = new();
     readonly string root;
     static readonly UTF8Encoding Utf8 = new(false,true);

@@ -8,15 +8,15 @@
   <Reference Include="System.Design"/><ProjectCapability Include="CreateVsixContainer"/>
   <PackageReference Include="Microsoft.VisualStudio.SDK" Version="17.14.40265" ExcludeAssets="runtime"/>
   <PackageReference Include="Microsoft.VSSDK.BuildTools" Version="18.9.820" PrivateAssets="all"/>
-  <ProjectReference Include="../Audit/RiskTrace.csproj" ReferenceOutputAssembly="false"/>
+  <ProjectReference Include="../Audit/BeautifyCode.csproj" ReferenceOutputAssembly="false"/>
   <VSCTCompile Include="Commands.vsct"><ResourceName>Menus.ctmenu</ResourceName></VSCTCompile>
 </ItemGroup>
-<ItemGroup><Content Include="../Audit/bin/$(Configuration)/net472/RiskTrace.exe"><Link>Scanner\RiskTrace.exe</Link><IncludeInVSIX>true</IncludeInVSIX><CopyToOutputDirectory>Never</CopyToOutputDirectory></Content>
+<ItemGroup><Content Include="../Audit/bin/$(Configuration)/net472/BeautifyCode.exe"><Link>Scanner\BeautifyCode.exe</Link><IncludeInVSIX>true</IncludeInVSIX><CopyToOutputDirectory>Never</CopyToOutputDirectory></Content>
 <Content Include="../Operations/*.ps1"><Link>Operations\%(Filename)%(Extension)</Link><IncludeInVSIX>true</IncludeInVSIX></Content>
 <Content Include="../README-CISO.md"><Link>README-CISO.md</Link><IncludeInVSIX>true</IncludeInVSIX></Content>
 <Content Include="../Audit/bin/$(Configuration)/net472/NuGet.Versioning.dll"><Link>Scanner\NuGet.Versioning.dll</Link><IncludeInVSIX>true</IncludeInVSIX></Content>
 <Content Include="../Audit/bin/$(Configuration)/net472/Newtonsoft.Json.dll"><Link>Scanner\Newtonsoft.Json.dll</Link><IncludeInVSIX>true</IncludeInVSIX><CopyToOutputDirectory>Never</CopyToOutputDirectory></Content>
 <Content Include="../Audit/bin/$(Configuration)/net472/HtmlAgilityPack.dll"><Link>Scanner\HtmlAgilityPack.dll</Link><IncludeInVSIX>true</IncludeInVSIX><CopyToOutputDirectory>Never</CopyToOutputDirectory></Content>
 <Content Include="../Audit/bin/$(Configuration)/net472/System.Web.Razor.dll"><Link>Scanner\System.Web.Razor.dll</Link><IncludeInVSIX>true</IncludeInVSIX><CopyToOutputDirectory>Never</CopyToOutputDirectory></Content>
-<Content Include="../Audit/bin/$(Configuration)/net472/RiskTrace.exe.config"><Link>Scanner\RiskTrace.exe.config</Link><IncludeInVSIX>true</IncludeInVSIX><CopyToOutputDirectory>Never</CopyToOutputDirectory></Content></ItemGroup>
+<Content Include="../Audit/bin/$(Configuration)/net472/BeautifyCode.exe.config"><Link>Scanner\BeautifyCode.exe.config</Link><IncludeInVSIX>true</IncludeInVSIX><CopyToOutputDirectory>Never</CopyToOutputDirectory></Content></ItemGroup>
 </Project>

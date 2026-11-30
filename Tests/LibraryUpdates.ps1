@@ -1,4 +1,4 @@
-param([string]$cli=(Join-Path $PSScriptRoot '..\Audit\bin\Release\net472\RiskTrace.exe'))
+param([string]$cli=(Join-Path $PSScriptRoot '..\Audit\bin\Release\net472\BeautifyCode.exe'))
 $ErrorActionPreference='Stop'
 $base=Join-Path ([IO.Path]::GetTempPath()) ('NxAssets-'+[guid]::NewGuid())
 $root=Join-Path $base 'solution'

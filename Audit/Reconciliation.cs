@@ -8,7 +8,7 @@ using Microsoft.VisualBasic.FileIO;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
-namespace RiskTrace;
+namespace BeautifyCode;
 
 internal sealed class Reconciliation
 {
@@ -155,7 +155,7 @@ internal sealed class Reconciliation
         var result=new {host,utc=DateTimeOffset.UtcNow,records=rows.Count,sourceFiles=scan.Files,sourceErrors=scan.Errors,rows};
         File.WriteAllText(Path.Combine(temp,"comparison.json"),JsonConvert.SerializeObject(result,Formatting.Indented));
         string E(string value)=>WebUtility.HtmlEncode(value??"");
-        var html=new StringBuilder("<!doctype html><meta charset=utf-8><title>RiskTrace reconciliation</title><style>body{font:16px system-ui;margin:3em}th,td{text-align:left;padding:.5em;border-bottom:1px solid #ccc}</style><h1>Tenable finding reconciliation</h1>");
+        var html=new StringBuilder("<!doctype html><meta charset=utf-8><title>BeautifyCode reconciliation</title><style>body{font:16px system-ui;margin:3em}th,td{text-align:left;padding:.5em;border-bottom:1px solid #ccc}</style><h1>Tenable finding reconciliation</h1>");
         html.Append($"<p>{E(host)} | {rows.Count} exported records | {scan.Files} source files | {scan.Errors.Count} source errors</p><p>Retest results describe the supplied capture. Verify deployment, session and Tenable rescan before closure.</p>");
         html.Append("<table><tr><th>Record<th>Plugin<th>Endpoint<th>Source<th>Baseline<th>Retest");
         foreach(var r in rows)html.Append($"<tr><td>{r.Record}<td>{E(r.Plugin)} {E(r.Name)}<td>{E(r.Endpoint)}<td>{E(r.Source)}<td>{E(r.Baseline)}<td>{E(r.Retest)}");

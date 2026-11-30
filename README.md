@@ -1,11 +1,11 @@
-# RiskTrace
+# BeautifyCode
 
-Install `Extension/bin/Release/net472/RiskTrace.Extension.vsix`, open a saved solution in x64 Visual Studio 2022 17.14 or Visual Studio 2026, then choose **Tools → RiskTrace…**. The review window scans saved files beneath the solution directory, including nested projects and every Area. Save open documents before scanning. Linked files outside this directory need a separate scan.
+Install `Extension/bin/Release/net472/BeautifyCode.Extension.vsix`, open a saved solution in x64 Visual Studio 2022 17.14 or Visual Studio 2026, then choose **Tools → BeautifyCode…**. The review window scans saved files beneath the solution directory, including nested projects and every Area. Save open documents before scanning. Linked files outside this directory need a separate scan.
 
 ## Run from PowerShell
 
 ```powershell
-$tool = 'C:\workspace\ReleaseWard\Audit\bin\Release\net472\RiskTrace.exe'
+$tool = 'C:\workspace\RiskTrace\Audit\bin\Release\net472\BeautifyCode.exe'
 & $tool scan 'C:\src\MyWebApp'
 & $tool ui 'C:\src\MyWebApp'
 & $tool fix 'C:\src\MyWebApp' 'C:\review\approved-assets.tsv'
@@ -39,7 +39,7 @@ Run `./Build.ps1` in PowerShell with Visual Studio MSBuild and the .NET Framewor
 
 ## Evidence from the deployment
 
-In Tools → RiskTrace, enter the application hostname and choose **Open HAR or TLS report**. Rescan returns to source findings. For the command line use the following form.
+In Tools → BeautifyCode, enter the application hostname and choose **Open HAR or TLS report**. Rescan returns to source findings. For the command line use the following form.
 
 ~~~powershell
 & $tool evidence 'C:\review\application.har' 'portal.example'
@@ -67,7 +67,7 @@ Run Tests/ReportCoverage.ps1 after building to check source, IIS edits, HAR and 
 
 ## Client library updates in 0.3.0
 
-Open Tools → RiskTrace → **jQuery / Bootstrap updates** in Visual Studio 2022 17.14+ or 2026. The scanner can read classic .NET Framework projects and .NET 10 SDK projects without building them. It includes static markup in Web Forms pages, master pages and controls, plus Razor layouts in MVC Areas. Server-generated markup needs runtime evidence.
+Open Tools → BeautifyCode → **jQuery / Bootstrap updates** in Visual Studio 2022 17.14+ or 2026. The scanner can read classic .NET Framework projects and .NET 10 SDK projects without building them. It includes static markup in Web Forms pages, master pages and controls, plus Razor layouts in MVC Areas. Server-generated markup needs runtime evidence.
 
 The inventory identifies conventional full, slim, bundled, minified and RTL distribution filenames and reads the version from a recognized leading jQuery or Bootstrap release banner. Review unknown banners and custom bundles manually. NuGet, npm and LibMan declarations appear separately. Updating a declaration and restoring through its package manager keeps future restores reproducible.
 
@@ -90,7 +90,7 @@ Tests/Net11Mvc.ps1 builds a net11.0 ASP.NET Core MVC application with the instal
 From PowerShell in the repository root:
 
 ~~~powershell
-$tool = (Resolve-Path './Audit/bin/Release/net472/RiskTrace.exe').Path
+$tool = (Resolve-Path './Audit/bin/Release/net472/BeautifyCode.exe').Path
 & $tool score
 & $tool assess 'C:\src\Portal' 'C:\AuditReports\Portal'
 & $tool assess-online 'C:\src\Portal' 'C:\AuditReports\Portal'
@@ -121,11 +121,11 @@ Supply one record per finding with an absolute URL and Plugin ID or Plugin Name.
 
 ## Independent workflow in 0.6.0
 
-Install the VSIX and open a saved web solution. Choose **Tools → RiskTrace**. Review the file, line and guidance, select fixable rows, then choose **Fix selected**. Confirm the edit preview; RiskTrace backs up changed files and rescans. Choose **Export CISO action list** and select an output folder outside the solution. Share assessment.html and ciso-actions.csv. The assessment.json file supports automation. More tools contains trusted pins, deployment evidence and optional external reconciliation. No Tenable account or export is required.
+Install the VSIX and open a saved web solution. Choose **Tools → BeautifyCode**. Review the file, line and guidance, select fixable rows, then choose **Fix selected**. Confirm the edit preview; BeautifyCode backs up changed files and rescans. Choose **Export CISO action list** and select an output folder outside the solution. Share assessment.html and ciso-actions.csv. The assessment.json file supports automation. More tools contains trusted pins, deployment evidence and optional external reconciliation. No Tenable account or export is required.
 
 The action list distinguishes developer review, eligible automatic fixes, parser/scan exceptions and source edits performed in the current window. Library-updater operations have their own backup and are reflected in the next scan; they do not appear in the automatic-edit journal. The handoff defaults to offline source checks. Use assess-online for a NuGet feed assessment. A browser HAR or saved TLS report can also be included from the CLI with **handoff PROJECT OUTPUT [EVIDENCE HOST]**.
 For a running application, choose **Check local page** and enter its exact loopback URL, or use **handoff-local PROJECT OUTPUT URL**. The next export includes the most recent evidence check. Use a fresh observation after restarting or redeploying the application.
 
 ## Visual Studio 2019-era projects
 
-Open the older solution in a supported Visual Studio host and choose **Tools → RiskTrace → jQuery / Bootstrap updates → Update packages.config entries**. Select a packages.config declaration and enter the approved stable target version. Use your installed nuget.exe, or copy the generated Update-Package command into Visual Studio's Package Manager Console. The direct CLI path verifies packages.config after NuGet exits. Inspect NuGet's project/content changes, BundleConfig, shared layouts, version-specific script URLs and CDN fallbacks, then rebuild and test. Repeat for the second package. Manually copied libraries use the existing local asset updater. Projects sharing one directory require manual package selection in Visual Studio.
+Open the older solution in a supported Visual Studio host and choose **Tools → BeautifyCode → jQuery / Bootstrap updates → Update packages.config entries**. Select a packages.config declaration and enter the approved stable target version. Use your installed nuget.exe, or copy the generated Update-Package command into Visual Studio's Package Manager Console. The direct CLI path verifies packages.config after NuGet exits. Inspect NuGet's project/content changes, BundleConfig, shared layouts, version-specific script URLs and CDN fallbacks, then rebuild and test. Repeat for the second package. Manually copied libraries use the existing local asset updater. Projects sharing one directory require manual package selection in Visual Studio.

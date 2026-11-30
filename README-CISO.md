@@ -1,8 +1,8 @@
-# RiskTrace | CISO briefing
+# BeautifyCode | CISO briefing
 
 **Version 0.6.0 · Windows · Application security and release review**
 
-RiskTrace helps development teams locate findings in ASP.NET source, review evidence from a deployed application, make selected reversible fixes and record a dated assessment. It supports mixed solutions containing classic .NET Framework 4.6 Web Forms or MVC applications and modern .NET 10 and .NET 11 MVC projects. A .NET 11 MVC template and Billing Area are covered by a packaged-scanner regression test. A target-framework declaration does not identify the runtime installed in production.
+BeautifyCode helps development teams locate findings in ASP.NET source, review evidence from a deployed application, make selected reversible fixes and record a dated assessment. It supports mixed solutions containing classic .NET Framework 4.6 Web Forms or MVC applications and modern .NET 10 and .NET 11 MVC projects. A .NET 11 MVC template and Billing Area are covered by a packaged-scanner regression test. A target-framework declaration does not identify the runtime installed in production.
 
 ## Product coverage
 
@@ -17,7 +17,7 @@ RiskTrace helps development teams locate findings in ASP.NET source, review evid
 | Port and service identification | 0 | ½ | Local listening TCP addresses and ports with process IDs and available process names. A process name does not establish an application protocol or remote accessibility. |
 | Credentialed host and OS patch assessment | 0 | ½ | Current-user Windows inventory reads OS details, installed hotfix records and locally cached Windows Update security classifications. Results depend on privileges, local update history and cache freshness. |
 | Continuously updated vulnerability plugin feed | 0 | ½ | Opt-in online assessments refresh NuGet.org advisory data on each run. Offline environments can transfer a snapshot. Detection logic for other ecosystems ships with releases. |
-| Automated compliance benchmark audits | 0 | ½ | Four RiskTrace configuration controls return Pass, Fail or Review for applicable classic web.config files. This is an internal baseline. Formal CIS and SCAP assessments require other evidence. |
+| Automated compliance benchmark audits | 0 | ½ | Four BeautifyCode configuration controls return Pass, Fail or Review for applicable classic web.config files. This is an internal baseline. Formal CIS and SCAP assessments require other evidence. |
 | Risk-based prioritization | 0 | ½ | NuGet matches retain upstream severity. Baseline failures carry a local Moderate priority. Other findings default to Review. Critical items appear first. No calculated CVSS, EPSS or business impact score. |
 | Scheduled assessments | 0 | ½ | A daily Windows Task Scheduler definition runs local source assessments under the signed-in user, optionally refreshing the advisory feed. Registration is opt-in. Central scheduling and supervision remain external. |
 | **Total** | **1.5 / 10** | **5.5 / 10** | **Increase of 40 percentage points** |
@@ -33,7 +33,7 @@ RiskTrace helps development teams locate findings in ASP.NET source, review evid
 
 ## Operation and handling
 
-In Visual Studio choose **Tools → RiskTrace → Export CISO action list**. Choose an output directory outside the source tree. The optional advisory snapshot is read locally. The standalone CLI also offers online refresh and scheduling. Each completed report write publishes a new run directory. Keep these reports under the organisation's access and retention policy.
+In Visual Studio choose **Tools → BeautifyCode → Export CISO action list**. Choose an output directory outside the source tree. The optional advisory snapshot is read locally. The standalone CLI also offers online refresh and scheduling. Each completed report write publishes a new run directory. Keep these reports under the organisation's access and retention policy.
 
 Source assessment reads project files without building or running the application. Source-only and snapshot modes operate offline. Online advisory refresh downloads public NuGet data without sending a project package list. The optional client-library updater contacts its registry and CDN. Saved HAR files, host inventories, internal paths, process names and report histories may be sensitive. Transfer only the output needed by its intended audience.
 
@@ -54,9 +54,9 @@ The managed build host restricted public feed access and Windows management quer
 
 ## Deployment comparison
 
-RiskTrace 0.5.0 compares detailed Tenable CSV records with source and optional baseline and retest HAR captures. Eight plugin mappings cover the six Tour Ops categories and two frontend library version advisories. Each exported record receives its own HTML and JSON result. Unknown plugins, unavailable evidence and unmatched routes stay visible. Cookie observations without a cookie name are endpoint-level evidence. A retest displaying a header proves presence in that capture. Session equivalence, deployed artifact identity and final closure require independent verification. No company pilot results have been recorded.
+BeautifyCode 0.5.0 compares detailed Tenable CSV records with source and optional baseline and retest HAR captures. Eight plugin mappings cover the six Tour Ops categories and two frontend library version advisories. Each exported record receives its own HTML and JSON result. Unknown plugins, unavailable evidence and unmatched routes stay visible. Cookie observations without a cookie name are endpoint-level evidence. A retest displaying a header proves presence in that capture. Session equivalence, deployed artifact identity and final closure require independent verification. No company pilot results have been recorded.
 
 ## Independent developer handoff
 
-RiskTrace generates its own dated HTML, JSON and spreadsheet-ready CSV from saved project source. The primary workflow is Rescan, Fix selected and Export CISO action list. Coverage exceptions, open findings and edits actually applied in the current review session are distinguished. Optional developer-captured HAR or TLS evidence is included when loaded. A source edit still requires deployment and retesting. For the specific pinned jQuery 3.4.1 slim/minified CDN tag, RiskTrace can preview an in-family upgrade to 3.7.1 with an updated integrity digest.
+BeautifyCode generates its own dated HTML, JSON and spreadsheet-ready CSV from saved project source. The primary workflow is Rescan, Fix selected and Export CISO action list. Coverage exceptions, open findings and edits actually applied in the current review session are distinguished. Optional developer-captured HAR or TLS evidence is included when loaded. A source edit still requires deployment and retesting. For the specific pinned jQuery 3.4.1 slim/minified CDN tag, BeautifyCode can preview an in-family upgrade to 3.7.1 with an updated integrity digest.
 Check local page reads headers from one operator-selected loopback URL and records the URL path and HTTP status in the handoff. The request uses no credentials, follows no redirects and does not read the response body. Local observations apply to that development response. Later evidence checks replace the current observation.

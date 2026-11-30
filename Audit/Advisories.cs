@@ -7,7 +7,7 @@ using System.Xml.Linq;
 using Newtonsoft.Json.Linq;
 using NuGet.Versioning;
 
-namespace RiskTrace;
+namespace BeautifyCode;
 
 internal sealed class Advisories
 {

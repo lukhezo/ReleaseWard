@@ -1,6 +1,6 @@
 $ErrorActionPreference='Stop'
-$cli=Join-Path $PSScriptRoot '..\Audit\bin\Release\net472\RiskTrace.exe'
-$fixture=Join-Path ([IO.Path]::GetTempPath()) ('RiskTraceTest-'+[guid]::NewGuid())
+$cli=Join-Path $PSScriptRoot '..\Audit\bin\Release\net472\BeautifyCode.exe'
+$fixture=Join-Path ([IO.Path]::GetTempPath()) ('BeautifyCodeTest-'+[guid]::NewGuid())
 $views=New-Item -ItemType Directory -Path "$fixture\Areas\Admin\Views\Shared" -Force
 $path=Join-Path $views '_Layout.cshtml'
 $content=@"

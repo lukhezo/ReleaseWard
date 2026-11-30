@@ -1,6 +1,6 @@
 param([string]$Scanner)
 $ErrorActionPreference='Stop'
-if(!$Scanner){$Scanner=(Resolve-Path "$PSScriptRoot/../Audit/bin/Release/net472/RiskTrace.exe").Path}
+if(!$Scanner){$Scanner=(Resolve-Path "$PSScriptRoot/../Audit/bin/Release/net472/BeautifyCode.exe").Path}
 $dir=New-Item -ItemType Directory (Join-Path $env:TEMP ('rwa-'+[guid]::NewGuid().ToString('N').Substring(0,8)))
 $root=New-Item -ItemType Directory "$dir/source"
 $out="$dir/reports"

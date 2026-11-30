@@ -2,14 +2,14 @@ param([Parameter(Mandatory)][string]$Scanner)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.Windows.Forms
 $assembly=[Reflection.Assembly]::LoadFrom((Resolve-Path $Scanner).Path)
-$type=$assembly.GetType('RiskTrace.Review')
+$type=$assembly.GetType('BeautifyCode.Review')
 $flags=[Reflection.BindingFlags]'Instance,NonPublic'
 $form=$type.GetConstructors($flags)[0].Invoke(@($PSScriptRoot,$null))
 try {
     $form.BindingContext=New-Object System.Windows.Forms.BindingContext
-    $list=New-Object 'System.Collections.Generic.List[RiskTrace.Finding]'
+    $list=New-Object 'System.Collections.Generic.List[BeautifyCode.Finding]'
     foreach($eligible in $true,$true,$false){
-        $finding=New-Object RiskTrace.Finding
+        $finding=New-Object BeautifyCode.Finding
         if($eligible){$finding.GetType().GetField('Insert',$flags).SetValue($finding,'replacement')}
         $list.Add($finding)
     }

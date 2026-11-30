@@ -1,4 +1,4 @@
-param([string]$Scanner=(Join-Path $PSScriptRoot '../Audit/bin/Release/net472/RiskTrace.exe'))
+param([string]$Scanner=(Join-Path $PSScriptRoot '../Audit/bin/Release/net472/BeautifyCode.exe'))
 $ErrorActionPreference='Stop'
 $work=New-Item -ItemType Directory (Join-Path $env:TEMP ('rwc-'+[guid]::NewGuid().ToString('N').Substring(0,8)))
 $project=New-Item -ItemType Directory "$work/Portal"

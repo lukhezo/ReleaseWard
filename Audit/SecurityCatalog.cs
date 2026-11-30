@@ -1,5 +1,5 @@
 using System.Linq;
-namespace RiskTrace;
+namespace BeautifyCode;
 
 internal static class SecurityCatalog
 {

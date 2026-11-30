@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using System.Xml.Linq;
 using NuGet.Versioning;
 
-namespace RiskTrace;
+namespace BeautifyCode;
 
 internal sealed class LegacyPackage
 {
