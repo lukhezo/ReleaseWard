@@ -48,9 +48,26 @@ internal static class Rules
         if(path.EndsWith(".cshtml", StringComparison.OrdinalIgnoreCase))
         {
             var parser = new RazorTemplateEngine(new RazorEngineHost(new CSharpRazorCodeLanguage()));
-            var parsed = parser.ParseTemplate(new StringReader(source));
-            parserClean = !parsed.ParserErrors.Any();
-            if (!parserClean) Add("COVERAGE",0,"Razor parser reported unsupported syntax. Review this file manually. Automatic edits disabled.");
+            string parserInput = source;
+            if (Path.GetFileName(path).Equals("_ViewImports.cshtml", StringComparison.OrdinalIgnoreCase))
+            {
+                // The classic parser understands @using. Preserve every markup offset when adapting
+                // an ASP.NET Core namespace directive in the imports preamble.
+                const string namespaceDirective = @"\A(?:(?:[ \t]*|[ \t]*@using[ \t]+[\w.]+[ \t]*)\r?\n)*[ \t]*@(?<keyword>namespace)(?=[ \t]+[\p{L}_][\w]*(?:\.[\p{L}_][\w]*)*[ \t]*(?:\r?\n|\z))";
+                var keyword = Regex.Match(source, namespaceDirective).Groups["keyword"];
+                if (keyword.Success)
+                    parserInput = source.Remove(keyword.Index, keyword.Length).Insert(keyword.Index, "using    ");
+            }
+            var parsed = parser.ParseTemplate(new StringReader(parserInput));
+            var errors = parsed.ParserErrors.ToList();
+            parserClean = errors.Count == 0;
+            if (!parserClean)
+            {
+                var first = errors[0];
+                var detail = first.Message.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+                Add("COVERAGE", first.Location.AbsoluteIndex,
+                    $"ReleaseWard's classic Razor parser could only partially analyse this file ({errors.Count} parser diagnostics). First diagnostic: {detail} Automatic edits disabled.");
+            }
             foreach (var span in parsed.Document.Flatten().Where(x=>x.Kind!=SpanKind.Markup))
             {
                 int offset = span.Start.AbsoluteIndex;
