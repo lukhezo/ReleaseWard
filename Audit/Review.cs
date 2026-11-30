@@ -39,6 +39,12 @@ internal sealed class Review : Form
         guidanceColumn.MinimumWidth=290;
         guidanceColumn.DefaultCellStyle.WrapMode=DataGridViewTriState.True;
         grid.AutoSizeRowsMode=DataGridViewAutoSizeRowsMode.DisplayedCellsExceptHeaders;
+        grid.CellMouseDoubleClick+=(_,e)=>{
+            if(e.Button!=MouseButtons.Left || e.RowIndex<0 || e.ColumnIndex<0)return;
+            var row=grid.Rows[e.RowIndex];
+            if(row.Cells[e.ColumnIndex] is DataGridViewCheckBoxCell)return;
+            if(row.DataBoundItem is Finding finding) OpenFinding(finding);
+        };
         grid.CurrentCellDirtyStateChanged+=(_,__)=>{
             if(grid.IsCurrentCellDirty && grid.CurrentCell?.OwningColumn.Name=="Pick")
                 grid.CommitEdit(DataGridViewDataErrorContexts.Commit);
@@ -153,6 +159,27 @@ internal sealed class Review : Form
         ReviewStyle.Apply(this,"Security findings",scan);
         Shown+=async (_,__)=>await RefreshResults(false);
     }
+    void OpenFinding(Finding finding)
+    {
+        try
+        {
+            if(deployment?.Findings.Contains(finding)==true || string.IsNullOrEmpty(finding.File))
+                throw new InvalidOperationException("This finding has no source file.");
+            string folder=System.IO.Path.GetFullPath(root).TrimEnd('\\')+"\\";
+            string path=System.IO.Path.GetFullPath(System.IO.Path.Combine(folder,finding.File));
+            if(!path.StartsWith(folder,StringComparison.OrdinalIgnoreCase) || !System.IO.File.Exists(path))
+                throw new System.IO.IOException("Source file unavailable: "+finding.File);
+            if(Environment.GetEnvironmentVariable("BEAUTIFYCODE_VS_NAVIGATION")=="1" && Console.IsOutputRedirected)
+            {
+                string encoded=Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(path));
+                Console.WriteLine($"OPEN\t{Math.Max(1,finding.Line)}\t{encoded}");
+                Console.Out.Flush();
+            }
+            else System.Diagnostics.Process.Start("notepad.exe","\""+path+"\"");
+        }
+        catch(Exception ex){MessageBox.Show(this,ex.Message,"Open source file");}
+    }
+
     IEnumerable<Finding> CheckedFixes() => grid.Rows.Cast<DataGridViewRow>()
         .Where(row=>row.Cells["Pick"].Value is true)
         .Select(row=>row.DataBoundItem as Finding).Where(f=>f?.Fixable==true);
