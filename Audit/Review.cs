@@ -151,7 +151,22 @@ internal sealed class Review : Form
         bar.EnabledChanged+=(_,__)=>more.Enabled=bar.Enabled;
         var clear=new Button{Text="Clear deployment evidence",AutoSize=true};
         clear.Click+=async (_,__)=>{deployment=null;await RefreshResults(false);};
-        more.Controls.AddRange(new System.Windows.Forms.Control[]{fix,load,checklist,new Label{Text="Application host",AutoSize=true},hostname,evidence,clear,reconcile});
+        var shortcut=new Button{Text="Add to Windows Start menu",AutoSize=true};
+        shortcut.Click+=(_,__)=>{
+            try
+            {
+                dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell",true));
+                string programs=Environment.GetFolderPath(Environment.SpecialFolder.Programs);
+                dynamic link=shell.CreateShortcut(System.IO.Path.Combine(programs,"BeautifyCode.lnk"));
+                link.TargetPath=Application.ExecutablePath;
+                link.IconLocation=Application.ExecutablePath+",0";
+                link.Description="Review project security with BeautifyCode";
+                link.Save();
+                status.Text="BeautifyCode added to your Start menu.";
+            }
+            catch(Exception e){MessageBox.Show(this,e.Message,"Windows Start menu");}
+        };
+        more.Controls.AddRange(new System.Windows.Forms.Control[]{fix,load,checklist,new Label{Text="Application host",AutoSize=true},hostname,evidence,clear,reconcile,shortcut});
         advanced.Click+=(_,__)=>more.Visible=!more.Visible;
         bar.Controls.AddRange(new System.Windows.Forms.Control[]{scan,selectedFix,libraries,local,export,advanced});
 

@@ -99,7 +99,12 @@ internal sealed class ClientAsset
         string temp=Path.Combine(Path.GetDirectoryName(path),Path.GetRandomFileName());
         try {
             System.IO.File.WriteAllBytes(temp,replacement);
-            System.IO.File.Replace(temp,path,backup);
+            using(var saved=new FileStream(backup,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+            {
+                saved.Write(original,0,original.Length);
+                saved.Flush(true);
+            }
+            System.IO.File.Replace(temp,path,null);
         } finally {if(System.IO.File.Exists(temp)) System.IO.File.Delete(temp);}
         return backup;
     }

@@ -6,7 +6,7 @@ using System.Windows.Forms;
 
 namespace BeautifyCode;
 
-internal sealed class LibraryWindow : Form
+internal sealed partial class LibraryWindow : Form
 {
     readonly string root;
     readonly DataGridView grid=new(){Dock=DockStyle.Fill,ReadOnly=true,AllowUserToAddRows=false,MultiSelect=false,SelectionMode=DataGridViewSelectionMode.FullRowSelect,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.DisplayedCells};
@@ -16,14 +16,27 @@ internal sealed class LibraryWindow : Form
     public LibraryWindow(string root,Scan scan)
     {
         this.root=root;
-        Text="jQuery and Bootstrap updates"; Width=1050;Height=480;
+        Text="jQuery and Bootstrap updates"; Width=1200;Height=640; StartPosition=FormStartPosition.CenterParent;
         var online=new Button{Text="Update all to latest...",AutoSize=true};
         var offline=new Button{Text="Install local release for selected file...",AutoSize=true};
         online.Click+=async (_,__)=>await UpdateAll();
         offline.Click+=async (_,__)=>await UpdateLocalAsset();
         var packages=new Button{Text="Update packages.config entries...",AutoSize=true,Visible=scan.LegacyPackages.Count>0};
         packages.Click+=async (_,__)=>await UpdateNuGet();
-        actions.Controls.AddRange(new Control[]{online,offline,packages});
+        var single=new Button{Text="Update selected...",AutoSize=true};
+        single.Click+=async (_,__)=>await UpdateAll(true);
+        var restore=new Button{Text="Revert selected...",AutoSize=true};
+        restore.Click+=async (_,__)=>await Revert(false);
+        var defaults=new Button{Text="Restore original versions...",AutoSize=true};
+        defaults.Click+=async (_,__)=>await Revert(true);
+        var report=new Button{Text="Print security report...",AutoSize=true};
+        report.Click+=async (_,__)=>await PrintReport();
+        var reset=new Button{Text="Reset view",AutoSize=true};
+        reset.Click+=(_,__)=>{stages.Clear();WindowState=FormWindowState.Normal;Size=new System.Drawing.Size(1200,640);foreach(DataGridViewColumn column in grid.Columns)column.AutoSizeMode=column.Name=="Progress"?DataGridViewAutoSizeColumnMode.None:DataGridViewAutoSizeColumnMode.NotSet;grid.Columns["Progress"].Width=155;ShowAssets(inventory);};
+        actions.Controls.AddRange(new Control[]{online,single,restore,defaults,report,offline,reset,packages});
+        grid.Columns.Add(new DataGridViewTextBoxColumn{Name="Progress",HeaderText="Progress",Width=155,AutoSizeMode=DataGridViewAutoSizeColumnMode.None});
+        grid.CellPainting+=PaintProgress;
+        FormClosing+=(_,e)=>{if(!actions.Enabled)e.Cancel=true;};
         Controls.AddRange(new Control[]{grid,actions,status});
         ReviewStyle.Apply(this,"jQuery and Bootstrap updates",online);
         ShowAssets(scan);
@@ -67,13 +80,24 @@ internal sealed class LibraryWindow : Form
         try{ShowAssets(await Task.Run(()=>Scan.Run(root,null)));}
         catch(Exception e){MessageBox.Show(this,e.Message,"Rescan failed");}
     }
-    async Task UpdateAll()
+    async Task UpdateAll(bool selectedOnly=false)
     {
         actions.Enabled=false;
         try
         {
             status.Text="Checking releases and preparing all files...";
-            var batch=await LibraryBatch.Prepare(root,inventory.Assets,a=>a.Latest(),u=>ClientAsset.Fetch(u,8*1024*1024));
+            var assets=selectedOnly?new[]{Selected()}:inventory.Assets.ToArray();
+            var batch=await LibraryBatch.Prepare(root,assets,async a=>{
+                var v=await a.Latest();
+                foreach(var item in assets.Where(i=>i.Library==a.Library))
+                    checks[item.File]=$"{DateTime.UtcNow:u} | npm latest {v} | https://registry.npmjs.org/-/package/{a.Library}/dist-tags";
+                return v;
+            },u=>ClientAsset.Fetch(u,8*1024*1024),Stage);
+            if(batch.Count==0)
+            {
+                status.Text=$"Check complete. {assets.Length} files checked. No updates available for recognized versions.";
+                return;
+            }
             using var preview=new Form{Text="Review library updates",Width=900,Height=520,StartPosition=FormStartPosition.CenterParent};
             var files=new TextBox{Multiline=true,ReadOnly=true,Dock=DockStyle.Fill,WordWrap=false,ScrollBars=ScrollBars.Both,Lines=batch.Preview.ToArray()};
             var buttons=new FlowLayoutPanel{Dock=DockStyle.Bottom,AutoSize=true};
@@ -84,12 +108,12 @@ internal sealed class LibraryWindow : Form
             preview.CancelButton=cancel;
             ReviewStyle.Apply(preview,"Review jQuery and Bootstrap updates",apply);
             status.Text=$"{batch.Count} files eligible out of {inventory.Assets.Count}.";
-            if(preview.ShowDialog(this)!=DialogResult.OK)return;
-            var backup=await Task.Run(()=>batch.Apply(root));
+            if(preview.ShowDialog(this)!=DialogResult.OK){foreach(var a in assets.Where(a=>stages[a.File].Percent==65))Stage(a,0,"Cancelled");status.Text="Update cancelled.";return;}
+            var backup=await Task.Run(()=>batch.Apply(root,Stage));
             ShowAssets(await Task.Run(()=>Scan.Run(root,null)));
             status.Text=$"Updated {batch.Count} files. Backups: {backup}";
         }
-        catch(Exception e){status.Text="Update all could not finish.";MessageBox.Show(this,e.Message,"Library updates");}
+        catch(Exception e){MarkInterrupted();status.Text="Update could not finish.";MessageBox.Show(this,e.Message,"Library updates");}
         finally{actions.Enabled=true;}
     }
 
@@ -113,7 +137,9 @@ internal sealed class LibraryWindow : Form
             var message=$"{asset.File}\n{asset.Library} {asset.Version} → {target}\nSource: {origin}\n\nReplace this local copy and keep its path? Review custom edits, SRI hashes, caching and companion CSS/JS files. Package restore may overwrite managed assets.";
             if(target.Major!=asset.Version.Major) message+="\n\nMajor upgrade: test layouts, plugins, validation and interactive components.";
             if(MessageBox.Show(this,message,"Review library update",MessageBoxButtons.OKCancel)!=DialogResult.OK)return;
-            string backup=asset.Install(root,original,bytes,target);
+            var batch=new LibraryBatch();
+            batch.Stage(asset,original,bytes,origin,"User selected an approved local release of the matching distribution.");
+            string backup=await Task.Run(()=>batch.Apply(root,Stage));
             var refreshed=await Task.Run(()=>Scan.Run(root,null));
             ShowAssets(refreshed);
             status.Text="Updated "+asset.File+". Backup: "+backup;

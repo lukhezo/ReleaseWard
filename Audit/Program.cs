@@ -11,6 +11,13 @@ internal static class Program
     static int Main(string[] args)
     {
         try {
+            if(args.Length==0)
+            {
+                Application.EnableVisualStyles();
+                using var picker=new FolderBrowserDialog{Description="Choose the project or solution folder to review in BeautifyCode"};
+                if(picker.ShowDialog()!=DialogResult.OK)return 0;
+                args=new[]{"ui",picker.SelectedPath};
+            }
             if(args.Length==4 && args[0]=="handoff-local")
             {
                 var evidence=Evidence.LocalResponse(args[3]).GetAwaiter().GetResult();

@@ -129,3 +129,11 @@ For a running application, choose **Check local page** and enter its exact loopb
 ## Visual Studio 2019-era projects
 
 Open the older solution in a supported Visual Studio host and choose **Tools → Beautify Code → jQuery / Bootstrap updates → Update packages.config entries**. Select a packages.config declaration and enter the approved stable target version. Use your installed nuget.exe, or copy the generated Update-Package command into Visual Studio's Package Manager Console. The direct CLI path verifies packages.config after NuGet exits. Inspect NuGet's project/content changes, BundleConfig, shared layouts, version-specific script URLs and CDN fallbacks, then rebuild and test. Repeat for the second package. Manually copied libraries use the existing local asset updater. Projects sharing one directory require manual package selection in Visual Studio.
+
+### Library update history and printing
+
+**Update selected** checks one file. **Update all** checks the full list. Progress bars show the check, download preparation, write and completion stages. **Reset view** resets window size and grid presentation. **Revert selected** restores the preceding recorded bytes. **Restore original versions** restores the earliest recorded originals for eligible files in this checkout. Review the paths and versions before confirming. Updates from 0.9.0 store hash-checked backups and receipts under the current user's local application data. For updates made with an older release, select the original batch backup folder when prompted.
+
+**Print security report** saves an HTML report and opens it for printing or PDF output. It includes file paths, versions, SHA-256 hashes and recorded update decisions. Optional online verification compares installed bytes with the matching published distribution. For earlier installs, matching bytes establish a content match while installation history remains unknown.
+
+Use **More tools → Add to Windows Start menu** for a per-user shortcut. Starting the executable from Windows asks which project folder to review.

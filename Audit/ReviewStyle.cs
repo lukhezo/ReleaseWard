@@ -16,8 +16,11 @@ internal static class ReviewStyle
     static readonly Font Heading = new Font("Segoe UI Semibold",18f);
     static readonly Font Semibold = new Font("Segoe UI Semibold",10f);
 
+    static readonly Icon BrandIcon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
     internal static void Apply(Form form,string heading,Button primary=null)
     {
+        form.Icon=BrandIcon;
+        form.ShowInTaskbar=form.StartPosition!=FormStartPosition.CenterParent;
         form.SuspendLayout();
         form.Font=Body;
         form.BackColor=Canvas;
