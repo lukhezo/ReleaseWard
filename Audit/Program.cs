@@ -11,6 +11,12 @@ internal static class Program
     static int Main(string[] args)
     {
         try {
+            if(args.Length>0 && args[0]=="reconcile")
+            {
+                if(args.Length!=6 && args.Length!=7)throw new ArgumentException("Usage: reconcile PROJECT HOST FINDINGS.csv BASELINE.har|- REPORT-DIRECTORY [RETEST.har]");
+                Console.WriteLine(Reconciliation.Run(args[1],args[2],args[3],args[4],args[5],args.Length==7?args[6]:null));
+                return 0;
+            }
             if(args.Length==1 && args[0]=="score"){Console.WriteLine(AssessmentReport.Score);return 0;}
             if(args.Length>=1 && (args[0]=="assess" || args[0]=="assess-online"))
             {

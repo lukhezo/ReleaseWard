@@ -1,6 +1,6 @@
 # ReleaseWard | CISO briefing
 
-**Version 0.4.0 · Windows · Application security and release review**
+**Version 0.5.0 · Windows · Application security and release review**
 
 ReleaseWard helps development teams locate findings in ASP.NET source, review evidence from a deployed application, make selected reversible fixes and record a dated assessment. It supports mixed solutions containing classic .NET Framework 4.6 Web Forms or MVC applications and modern .NET 10 and .NET 11 MVC projects. A .NET 11 MVC template and Billing Area are covered by a packaged-scanner regression test. A target-framework declaration does not identify the runtime installed in production.
 
@@ -51,3 +51,7 @@ Compare the same release, routes, authentication state and observation window ag
 Synthetic fixtures exercised affected and unaffected dependency ranges, upstream severity ordering, baseline outcomes, stale-feed error handling, HTML encoding, comparable historical counts and daily scheduler XML generation. Existing regression suites cover source remediation, evidence imports and mixed-framework library updates. These are engineering tests. Production CISO acceptance still requires a representative company application and deployment evidence.
 
 The managed build host restricted public feed access and Windows management queries. The host collector recorded incomplete coverage. Production feed refresh, privileged Windows inventory, and an actual scheduled execution require verification in the intended operating environment. A daily job was not registered during development.
+
+## Deployment comparison
+
+ReleaseWard 0.5.0 compares detailed Tenable CSV records with source and optional baseline and retest HAR captures. Eight plugin mappings cover the six Tour Ops categories and two frontend library version advisories. Each exported record receives its own HTML and JSON result. Unknown plugins, unavailable evidence and unmatched routes stay visible. Cookie observations without a cookie name are endpoint-level evidence. A retest displaying a header proves presence in that capture. Session equivalence, deployed artifact identity and final closure require independent verification. No company pilot results have been recorded.
