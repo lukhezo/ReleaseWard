@@ -156,7 +156,15 @@ internal sealed class Review : Form
         foreach(DataGridViewRow row in grid.Rows)
         {
             if(row.DataBoundItem is Finding f && f.Fixable)row.Cells["Pick"].Value=false;
-            else { row.Cells["Pick"]=new DataGridViewTextBoxCell{ToolTipText="Manual review"}; row.Cells["Pick"].ReadOnly=true; }
+            else
+            {
+                // The checkbox column supplies a Boolean null display value. A text cell needs a string.
+                row.Cells["Pick"]=new DataGridViewTextBoxCell{
+                    Value="Review",ValueType=typeof(string),Style=new DataGridViewCellStyle{NullValue="Review"},
+                    ToolTipText="Manual review"
+                };
+                row.Cells["Pick"].ReadOnly=true;
+            }
         }
         grid.ClearSelection();
         UpdateFixButton();

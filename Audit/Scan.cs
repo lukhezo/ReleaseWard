@@ -13,6 +13,7 @@ internal sealed class Scan
     internal readonly List<Finding> Findings = new();
     internal readonly List<string> Errors = new();
     internal readonly List<ClientAsset> Assets = new();
+    internal readonly List<LegacyPackage> LegacyPackages = new();
     internal int FindingCount => Findings.Count(f=>f.Rule!="LIBRARY-DECLARATION");
     internal readonly List<BaselineResult> Controls = new();
     internal int Files;
@@ -85,6 +86,7 @@ internal sealed class Scan
                         }
                         if(feed!=null && (locked || entry.Name.Equals("packages.config",StringComparison.OrdinalIgnoreCase)))
                             scan.Findings.AddRange(feed.Inspect(relative,source));
+                        if(entry.Name.Equals("packages.config",StringComparison.OrdinalIgnoreCase))scan.LegacyPackages.AddRange(LegacyPackage.Read(scan.root,relative,source));
                         var results=locked?new List<Finding>():manifest?ProjectInventory.Inspect(relative,source):config?IisConfiguration.Inspect(source,relative):Rules.Inspect(source,relative,pins);
                         scan.Findings.AddRange(results);
                         if(results.Any(x=>x.Fixable)) scan.snapshots[relative]=Hash(bytes);

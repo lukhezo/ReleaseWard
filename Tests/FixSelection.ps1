@@ -19,6 +19,12 @@ try {
     $bind.Invoke($form,$parameters)
     $grid=$type.GetField('grid',$flags).GetValue($form)
     $button=$type.GetField('selectedFix',$flags).GetValue($form)
+    $formatErrors=New-Object 'System.Collections.Generic.List[string]'
+    $grid.add_DataError({param($sender,$eventArgs) $formatErrors.Add($eventArgs.Exception.Message)})
+    foreach($row in $grid.Rows){
+        foreach($cell in $row.Cells){$null=$cell.FormattedValue}
+    }
+    if($formatErrors.Count){throw "Findings grid formatting failed: $formatErrors"}
     if($button.Enabled -or !$grid.Rows[2].Cells[0].ReadOnly){throw 'Unexpected initial selection'}
     $grid.Rows[0].Cells[0].Value=$true
     $grid.Rows[1].Cells[0].Value=$true

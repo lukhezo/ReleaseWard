@@ -12,6 +12,7 @@ internal sealed class LibraryWindow : Form
     readonly DataGridView grid=new(){Dock=DockStyle.Fill,ReadOnly=true,AllowUserToAddRows=false,MultiSelect=false,SelectionMode=DataGridViewSelectionMode.FullRowSelect,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.DisplayedCells};
     readonly FlowLayoutPanel actions=new(){Dock=DockStyle.Top,AutoSize=true};
     readonly Label status=new(){Dock=DockStyle.Bottom,AutoSize=true};
+    Scan inventory;
     public LibraryWindow(string root,Scan scan)
     {
         this.root=root;
@@ -20,14 +21,49 @@ internal sealed class LibraryWindow : Form
         var offline=new Button{Text="Install approved local release...",AutoSize=true};
         online.Click+=async (_,__)=>await UpdateAsset(true);
         offline.Click+=async (_,__)=>await UpdateAsset(false);
-        actions.Controls.AddRange(new Control[]{online,offline});
+        var packages=new Button{Text="Update NuGet packages...",AutoSize=true};
+        packages.Click+=async (_,__)=>await UpdateNuGet();
+        actions.Controls.AddRange(new Control[]{packages,online,offline});
         Controls.AddRange(new Control[]{grid,actions,status});
         ShowAssets(scan);
     }
     void ShowAssets(Scan scan)
     {
+        inventory=scan;
         grid.DataSource=scan.Assets.OrderBy(x=>x.File).ToList();
-        status.Text=$"{scan.Assets.Count} local assets. Select the distribution file to update. Package declarations appear in the main scan.";
+        status.Text=$"{scan.Assets.Count} local assets. Select the distribution file to update. {scan.LegacyPackages.Count} classic NuGet library declarations.";
+    }
+    async Task UpdateNuGet()
+    {
+        if(inventory.LegacyPackages.Count==0){MessageBox.Show(this,"No jQuery or Bootstrap packages.config entries with a unique adjacent C# or VB project were found. For copied assets, select a local file in the library list.");return;}
+        using var dialog=new Form{Text="Update a classic NuGet package",Width=850,Height=430,StartPosition=FormStartPosition.CenterParent};
+        var list=new DataGridView{Dock=DockStyle.Fill,ReadOnly=true,AllowUserToAddRows=false,MultiSelect=false,SelectionMode=DataGridViewSelectionMode.FullRowSelect,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.DisplayedCells,DataSource=inventory.LegacyPackages};
+        var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,AutoSize=true};
+        var version=new TextBox{Width=100};
+        var copy=new Button{Text="Copy VS console command",AutoSize=true};
+        var apply=new Button{Text="Update with NuGet.exe...",AutoSize=true};
+        LegacyPackage Selected()=>list.CurrentRow?.DataBoundItem as LegacyPackage??throw new InvalidOperationException("Select a package.");
+        copy.Click+=(_,__)=>{
+            try{Clipboard.SetText(Selected().ConsoleCommand(version.Text));MessageBox.Show(dialog,"Paste the copied command in Visual Studio's Package Manager Console. Review the project name if your solution has duplicate names.");}
+            catch(Exception e){MessageBox.Show(dialog,e.Message);}
+        };
+        apply.Click+=(_,__)=>{
+            try{Selected().Target(version.Text);dialog.DialogResult=DialogResult.OK;}catch(Exception e){MessageBox.Show(dialog,e.Message);}
+        };
+        bar.Controls.AddRange(new Control[]{new Label{Text="Target version",AutoSize=true},version,copy,apply});
+        dialog.Controls.AddRange(new Control[]{list,bar});
+        if(dialog.ShowDialog(this)!=DialogResult.OK)return;
+        var package=Selected();
+        string target=package.Target(version.Text);
+        using var picker=new OpenFileDialog{Title="Select your installed NuGet CLI",Filter="NuGet CLI (nuget.exe)|nuget.exe"};
+        if(picker.ShowDialog(this)!=DialogResult.OK)return;
+        if(MessageBox.Show(this,$"{package.Project}\n{package.Package} {package.Installed} → {target}\n\nNuGet can update dependencies and project content. Review the source-control diff, bundle paths and shared layouts, then test validation, dropdowns and modals.","Apply package update?",MessageBoxButtons.OKCancel)!=DialogResult.OK)return;
+        actions.Enabled=false;
+        try{await package.Update(root,picker.FileName,target);status.Text="Updated "+package.Package+" to "+target;}
+        catch(Exception e){MessageBox.Show(this,e.Message,"NuGet update");}
+        finally{actions.Enabled=true;}
+        try{ShowAssets(await Task.Run(()=>Scan.Run(root,null)));}
+        catch(Exception e){MessageBox.Show(this,e.Message,"Rescan failed");}
     }
     async Task UpdateAsset(bool online)
     {
@@ -68,4 +104,3 @@ internal sealed class LibraryWindow : Form
         finally{actions.Enabled=true;}
     }
 }
-
