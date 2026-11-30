@@ -102,7 +102,7 @@ internal sealed class Evidence
         Summary=$"{Observations} first-party responses, {html} HTML responses, {cookieLines} visible Set-Cookie fields, {http} HTTP responses. Omitted fields and unvisited routes have no coverage.";
     }
 
-    static readonly Dictionary<string,(string,string)> HtmlHeaders=new()
+    internal static readonly Dictionary<string,(string,string)> HtmlHeaders=new()
     {
         ["Cache-Control"]=("CACHE-MISSING","Choose an explicit caching policy for this route. Review no-store for sensitive pages."),
         ["Content-Security-Policy"]=("CSP-MISSING","Develop a CSP for this application, test it in report-only mode and deploy the enforcing response header."),
@@ -136,4 +136,3 @@ internal sealed class Evidence
         Summary=$"{Observations} assessed TLS endpoints. Results describe the saved assessment.";
     }
 }
-

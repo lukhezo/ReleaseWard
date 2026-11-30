@@ -108,3 +108,13 @@ Each assessment writes assessment.html and assessment.json together in a fresh r
 ~~~
 
 Omit -Preview to register a real task. The task name includes a digest of the source path. Use Task Scheduler to inspect the last result, update or remove the task. The current user must be signed in. With -RefreshAdvisories each scheduled run downloads advisory data. Without it the scheduled assessment is source and configuration only. The host collector is separate, uses local Windows management and update APIs and requires a new output filename. It sends no network probes or remote credentials. An inaccessible collector section is included in errors and yields exit 2. Both scripts and the CISO briefing ship in the VSIX. Tests/Assessment.ps1 exercises the new assessment workflow.
+
+## Compare a Tenable export in 0.5.0
+
+Enter the application hostname and choose **Compare Tenable CSV** in the review window. The CLI accepts the application project directory (use the web project root for static-file correlation), hostname, CSV, baseline HAR or a dash, output directory outside the project, and an optional retest HAR.
+
+~~~powershell
+& $tool reconcile 'C:\src\Portal' 'portal.example' 'C:\review\findings.csv' 'C:\review\before.har' 'C:\review\results' 'C:\review\after.har'
+~~~
+
+Supply one record per finding with an absolute URL and Plugin ID or Plugin Name. Optional HTTP Method defaults to GET. Cookie Name disambiguates cookies. Resource URL identifies a failing third-party resource when the URL column contains the referring application page. Use the same deployment, login role and request context for comparison. Query parameters participate in matching and are omitted from report endpoints. Plugin output is ignored. Plugin IDs take precedence over names. Exit 0 means the report was written, independently of the findings. Code 2 means an input or operational error. Eight supported mappings cover the six Tour Ops types and the jQuery and Bootstrap XSS version findings. Other plugins remain visible for review. An HTTP header being present does not establish that its value is effective. Missing evidence and unseen routes do not close a finding.

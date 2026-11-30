@@ -80,7 +80,26 @@ internal sealed class Review : Form
             }catch(Exception ex){MessageBox.Show(this,ex.Message,"Assessment failed");}
             finally{bar.Enabled=true;}
         };
-        bar.Controls.AddRange(new Control[]{scan,libraries,checklist,export,load,fix,new Label{Text="Application host",AutoSize=true},hostname,evidence});
+        var reconcile=new Button{Text="Compare Tenable CSV...",AutoSize=true};
+        reconcile.Click+=async (_,__)=>{
+            string host=hostname.Text.Trim();
+            if(Uri.CheckHostName(host)==UriHostNameType.Unknown){MessageBox.Show(this,"Enter the application hostname first.");return;}
+            using var file=new OpenFileDialog{Title="Select detailed Tenable findings",Filter="CSV files|*.csv"};
+            if(file.ShowDialog(this)!=DialogResult.OK)return;
+            string csv=file.FileName;
+            file.Filter="HTTP archives|*.har;*.json";file.Title="Select baseline HAR (Cancel for source only)";file.FileName="";
+            string baseline=file.ShowDialog(this)==DialogResult.OK?file.FileName:"-";
+            file.Title="Select retest HAR (Cancel to skip)";file.FileName="";
+            string retest=file.ShowDialog(this)==DialogResult.OK?file.FileName:null;
+            using var folder=new FolderBrowserDialog{Description="Choose a comparison report directory outside the project"};
+            if(folder.ShowDialog(this)!=DialogResult.OK)return;
+            string output=folder.SelectedPath;
+            bar.Enabled=false;
+            try{var report=await Task.Run(()=>Reconciliation.Run(root,host,csv,baseline,output,retest));MessageBox.Show(this,report,"Comparison saved");}
+            catch(Exception ex){MessageBox.Show(this,ex.Message,"Comparison failed");}
+            finally{bar.Enabled=true;}
+        };
+        bar.Controls.AddRange(new Control[]{scan,libraries,checklist,export,reconcile,load,fix,new Label{Text="Application host",AutoSize=true},hostname,evidence});
         Controls.AddRange(new Control[]{grid,bar,status});
         Shown+=async (_,__)=>await RefreshResults(false);
     }
