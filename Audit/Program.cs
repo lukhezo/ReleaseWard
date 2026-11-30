@@ -11,6 +11,26 @@ internal static class Program
     static int Main(string[] args)
     {
         try {
+            if(args.Length==1 && args[0]=="score"){Console.WriteLine(AssessmentReport.Score);return 0;}
+            if(args.Length>=1 && (args[0]=="assess" || args[0]=="assess-online"))
+            {
+                if(args.Length<3 || args.Length>(args[0]=="assess-online"?3:4))
+                    throw new ArgumentException("Usage: assess ROOT REPORT-DIRECTORY [SNAPSHOT.json] or assess-online ROOT REPORT-DIRECTORY");
+                if(args[0]=="assess")return AssessmentReport.Write(args[1],args[2],args.Length==4?args[3]:null,Console.WriteLine);
+                var feed=Advisories.Refresh().GetAwaiter().GetResult();
+                var temp=Path.GetTempFileName();
+                try {File.WriteAllText(temp,feed.ToString());return AssessmentReport.Write(args[1],args[2],temp,Console.WriteLine);}
+                finally{File.Delete(temp);}
+            }
+            if(args.Length==2 && args[0]=="refresh-feed")
+            {
+                var feed=Advisories.Refresh().GetAwaiter().GetResult();
+                var path=Path.GetFullPath(args[1]);
+                var temp=Path.Combine(Path.GetDirectoryName(path),Path.GetRandomFileName());
+                try{File.WriteAllText(temp,feed.ToString());if(File.Exists(path))File.Replace(temp,path,null);else File.Move(temp,path);}
+                finally{if(File.Exists(temp))File.Delete(temp);}
+                return 0;
+            }
             if(args.Length>=1 && args[0]=="update-library")
             {
                 if((args.Length!=4 && args.Length!=5) || (args.Length==5 && args[4]!="--apply"))
@@ -65,8 +85,3 @@ internal static class Program
         } catch(Exception e){Console.Error.WriteLine(e.Message);return 2;}
     }
 }
-
-
-
-
-

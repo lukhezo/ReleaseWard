@@ -11,6 +11,7 @@ namespace ReleaseWard;
 
 public sealed class Finding
 {
+    public string Severity {get;set;} = "Review";
     public string Rule { get; set; }
     public string File { get; set; }
     public int Line { get; set; }
@@ -136,8 +137,3 @@ internal static class Rules
         return findings;
     }
 }
-
-
-
-
-
