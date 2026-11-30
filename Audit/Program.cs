@@ -3,7 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Windows.Forms;
 
-namespace ReleaseWard;
+namespace RiskTrace;
 
 internal static class Program
 {
@@ -71,7 +71,7 @@ internal static class Program
             }
             if(args.Length<2 || !new[]{"scan","fix","ui"}.Contains(args[0]) || args.Length>3)
             {
-                Console.Error.WriteLine("Usage: ReleaseWard scan|fix|ui DIRECTORY [TRUSTED-PINS.tsv] or evidence REPORT HOSTNAME");
+                Console.Error.WriteLine("Usage: RiskTrace scan|fix|ui DIRECTORY [TRUSTED-PINS.tsv] or evidence REPORT HOSTNAME");
                 return 2;
             }
             var root=Path.GetFullPath(args[1]);

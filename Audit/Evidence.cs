@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
-namespace ReleaseWard;
+namespace RiskTrace;
 
 internal sealed class Evidence
 {

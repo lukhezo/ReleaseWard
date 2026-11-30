@@ -7,7 +7,7 @@ using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
-namespace ReleaseWard;
+namespace RiskTrace;
 
 internal static class AssessmentReport
 {
@@ -51,8 +51,8 @@ internal static class AssessmentReport
         string temp=Path.Combine(output,"pending-"+id), final=Path.Combine(output,"rw-"+id);
         Directory.CreateDirectory(temp);
         string E(object value)=>WebUtility.HtmlEncode(value?.ToString()??"");
-        var html=new StringBuilder("<!doctype html><meta charset=utf-8><title>ReleaseWard assessment</title><style>body{font:16px system-ui;max-width:1150px;margin:3em auto;padding:1em;color:#182837}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:.6em;border-bottom:1px solid #ccc;vertical-align:top}h2{margin-top:2em}</style>");
-        html.Append($"<h1>ReleaseWard assessment</h1><p>{E(root)} · {now:u}</p><p><strong>{findings.Count} findings across {scan.Files} files</strong> · {(complete?"Completed":"Incomplete coverage")}</p>");
+        var html=new StringBuilder("<!doctype html><meta charset=utf-8><title>RiskTrace assessment</title><style>body{font:16px system-ui;max-width:1150px;margin:3em auto;padding:1em;color:#182837}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:.6em;border-bottom:1px solid #ccc;vertical-align:top}h2{margin-top:2em}</style>");
+        html.Append($"<h1>RiskTrace assessment</h1><p>{E(root)} · {now:u}</p><p><strong>{findings.Count} findings across {scan.Files} files</strong> · {(complete?"Completed":"Incomplete coverage")}</p>");
         html.Append($"<p>{E(feed==null?"NuGet advisory matching was not requested.":$"NuGet advisory data dated {feed.Updated:u}; {feed.Checked} resolved package entries checked.")}</p>");
         html.Append($"<p>{E(evidence?.Summary??"Source assessment only. Deployed headers, cookies and TLS require separate observations.")}</p>");
         string Category(Finding f)=>evidenceRows.Contains(f)?"Deployment evidence":"Source";
@@ -64,7 +64,7 @@ internal static class AssessmentReport
         foreach(var error in errors)html.Append($"<li>{E(error)}</li>");
         html.Append("</ul><h2>Prioritized findings</h2><table><tr><th>Evidence<th>Priority<th>Rule<th>Location<th>Action<th>Remediation");
         foreach(var f in findings)html.Append($"<tr><td>{E(Category(f))}<td>{E(f.Severity)}<td>{E(f.Rule)}<td>{E(f.File)} {E(f.Line>0?$"line {f.Line}":"")}<td>{E(ActionFor(f))}<td>{E(f.Guidance)}");
-        html.Append("</table><h2>ReleaseWard configuration baseline</h2><table><tr><th>File<th>Control<th>Result");
+        html.Append("</table><h2>RiskTrace configuration baseline</h2><table><tr><th>File<th>Control<th>Result");
         foreach(var c in scan.Controls)html.Append($"<tr><td>{E(c.File)}<td>{E(c.Name)}<td>{E(c.Status)}");
         html.Append("</table><h2>Earlier completed runs</h2><p>Same source root and advisory mode. Counts can change with scope, rules and feed revisions.</p><ul>");
         foreach(var p in previous)html.Append($"<li>{E(p)}</li>");

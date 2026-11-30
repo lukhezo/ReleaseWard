@@ -1,5 +1,5 @@
 using System.Linq;
-namespace ReleaseWard;
+namespace RiskTrace;
 
 internal static class SecurityCatalog
 {

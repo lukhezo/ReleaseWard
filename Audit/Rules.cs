@@ -7,7 +7,7 @@ using System.Web.Razor;
 using System.Web.Razor.Parser.SyntaxTree;
 using HtmlAgilityPack;
 
-namespace ReleaseWard;
+namespace RiskTrace;
 
 public sealed class Finding
 {
@@ -66,7 +66,7 @@ internal static class Rules
                 var first = errors[0];
                 var detail = first.Message.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
                 Add("COVERAGE", first.Location.AbsoluteIndex,
-                    $"ReleaseWard's classic Razor parser could only partially analyse this file ({errors.Count} parser diagnostics). First diagnostic: {detail} Automatic edits disabled.");
+                    $"RiskTrace's classic Razor parser could only partially analyse this file ({errors.Count} parser diagnostics). First diagnostic: {detail} Automatic edits disabled.");
             }
             foreach (var span in parsed.Document.Flatten().Where(x=>x.Kind!=SpanKind.Markup))
             {

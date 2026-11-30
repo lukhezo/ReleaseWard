@@ -5,7 +5,7 @@ using System.Linq;
 using System.Xml.Linq;
 using Newtonsoft.Json.Linq;
 
-namespace ReleaseWard;
+namespace RiskTrace;
 
 internal static class ProjectInventory
 {

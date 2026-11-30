@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 
-namespace ReleaseWard;
+namespace RiskTrace;
 
 internal sealed class ClientAsset
 {
@@ -88,7 +88,7 @@ internal sealed class ClientAsset
         using var snapshot=new MemoryStream();
         held.CopyTo(snapshot);
         if(!original.SequenceEqual(snapshot.ToArray())) throw new IOException("The selected asset changed. Rescan before updating.");
-        var folder=Path.Combine(Path.GetTempPath(),"ReleaseWard","Backups",Guid.NewGuid().ToString("N"));
+        var folder=Path.Combine(Path.GetTempPath(),"RiskTrace","Backups",Guid.NewGuid().ToString("N"));
         var backup=Path.Combine(folder,File);
         Directory.CreateDirectory(Path.GetDirectoryName(backup));
         string temp=Path.Combine(Path.GetDirectoryName(path),Path.GetRandomFileName());

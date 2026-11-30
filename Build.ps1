@@ -4,7 +4,7 @@ $env:DOTNET_CLI_TELEMETRY_OPTOUT='1'
 $finder=Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Microsoft Visual Studio\Installer\vswhere.exe'
 $msbuild=& $finder -latest -products '*' -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\MSBuild.exe' | Select-Object -First 1
 if(!$msbuild){throw 'Visual Studio MSBuild is required.'}
-$solution=Join-Path $PSScriptRoot 'ReleaseWard.sln'
+$solution=Join-Path $PSScriptRoot 'RiskTrace.sln'
 $options=@('/nologo','/v:minimal','/p:Configuration=Release')
 if($RestoreSource){$options+="/p:RestoreSources=$RestoreSource"}
 & $msbuild $solution /t:Restore @options

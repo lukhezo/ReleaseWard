@@ -9,7 +9,7 @@ using EnvDTE;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 
-namespace ReleaseWard.Extension;
+namespace RiskTrace.Extension;
 
 [PackageRegistration(UseManagedResourcesOnly=true,AllowsBackgroundLoading=true)]
 [ProvideMenuResource("Menus.ctmenu",1)]
@@ -27,9 +27,9 @@ public sealed class AuditPackage : AsyncPackage
             try {
                 string solution=dte?.Solution?.FullName;
                 if(string.IsNullOrEmpty(solution)) throw new InvalidOperationException("Open a saved solution to scan its directory.");
-                var scanner=Path.Combine(Path.GetDirectoryName(typeof(AuditPackage).Assembly.Location),"Scanner","ReleaseWard.exe");
+                var scanner=Path.Combine(Path.GetDirectoryName(typeof(AuditPackage).Assembly.Location),"Scanner","RiskTrace.exe");
                 System.Diagnostics.Process.Start(new ProcessStartInfo(scanner,"ui ."){WorkingDirectory=Path.GetDirectoryName(solution),UseShellExecute=false,CreateNoWindow=true});
-            } catch(Exception e){VsShellUtilities.ShowMessageBox(this,e.Message,"ReleaseWard",OLEMSGICON.OLEMSGICON_WARNING,OLEMSGBUTTON.OLEMSGBUTTON_OK,OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);}
+            } catch(Exception e){VsShellUtilities.ShowMessageBox(this,e.Message,"RiskTrace",OLEMSGICON.OLEMSGICON_WARNING,OLEMSGBUTTON.OLEMSGBUTTON_OK,OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);}
         },new CommandID(new Guid("1689a316-9857-4463-a92a-eb612e93512d"),0x0100)));
     }
 }

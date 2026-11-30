@@ -5,7 +5,7 @@ using System.Linq;
 using System.Xml;
 using System.Xml.Linq;
 
-namespace ReleaseWard;
+namespace RiskTrace;
 
 internal static class IisConfiguration
 {

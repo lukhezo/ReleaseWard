@@ -29,7 +29,7 @@ $task.Task.Actions.Exec.Command=$exe
 $task.Task.Actions.Exec.Arguments=$arguments
 $hash=[Security.Cryptography.SHA256]::Create()
 try{$key=[BitConverter]::ToString($hash.ComputeHash([Text.Encoding]::UTF8.GetBytes($root.ToUpperInvariant()))).Replace('-','').Substring(0,12)}finally{$hash.Dispose()}
-$name="ReleaseWard-$key"
+$name="RiskTrace-$key"
 if($Preview){$task.OuterXml;return}
 if($PSCmdlet.ShouldProcess($name,'Register daily assessment for current signed-in user')){
  Register-ScheduledTask -TaskName $name -Xml $task.OuterXml -ErrorAction Stop

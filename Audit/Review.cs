@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-namespace ReleaseWard;
+namespace RiskTrace;
 
 internal sealed class Review : Form
 {
@@ -24,7 +24,7 @@ internal sealed class Review : Form
     {
         this.root=root;
         this.pins=pins;
-        Text="ReleaseWard — "+root;
+        Text="RiskTrace — "+root;
         Width=1150; Height=600;
         grid.Columns.Add(new DataGridViewCheckBoxColumn{Name="Pick",HeaderText="Select fix",SortMode=DataGridViewColumnSortMode.NotSortable});
         foreach(string field in new[]{"Severity","Rule","File","Line","Area","Guidance"})

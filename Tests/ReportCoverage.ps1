@@ -1,5 +1,5 @@
 $ErrorActionPreference='Stop'
-$cli=Join-Path $PSScriptRoot '..\Audit\bin\Release\net472\ReleaseWard.exe'
+$cli=Join-Path $PSScriptRoot '..\Audit\bin\Release\net472\RiskTrace.exe'
 $dir=Join-Path ([IO.Path]::GetTempPath()) ('WebAuditReports-'+[guid]::NewGuid())
 New-Item -Type Directory $dir | Out-Null
 function Save-Report($name,$value){$value | ConvertTo-Json -Depth 12 | Set-Content (Join-Path $dir $name)}

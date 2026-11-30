@@ -7,7 +7,7 @@ using System.Xml.Linq;
 using Newtonsoft.Json.Linq;
 using NuGet.Versioning;
 
-namespace ReleaseWard;
+namespace RiskTrace;
 
 internal sealed class Advisories
 {
