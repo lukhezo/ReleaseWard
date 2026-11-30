@@ -17,13 +17,13 @@ internal sealed class LibraryWindow : Form
     {
         this.root=root;
         Text="jQuery and Bootstrap updates"; Width=1050;Height=480;
-        var online=new Button{Text="Check latest and update...",AutoSize=true};
+        var online=new Button{Text="Update selected file to latest...",AutoSize=true};
         var offline=new Button{Text="Install approved local release...",AutoSize=true};
         online.Click+=async (_,__)=>await UpdateAsset(true);
         offline.Click+=async (_,__)=>await UpdateAsset(false);
-        var packages=new Button{Text="Update NuGet packages...",AutoSize=true};
+        var packages=new Button{Text="Update packages.config entries...",AutoSize=true,Visible=scan.LegacyPackages.Count>0};
         packages.Click+=async (_,__)=>await UpdateNuGet();
-        actions.Controls.AddRange(new Control[]{packages,online,offline});
+        actions.Controls.AddRange(new Control[]{online,offline,packages});
         Controls.AddRange(new Control[]{grid,actions,status});
         ShowAssets(scan);
     }
@@ -78,10 +78,12 @@ internal sealed class LibraryWindow : Form
             string origin;
             if(online)
             {
+                status.Text="Checking latest "+asset.Library+" release...";
                 target=await asset.Latest();
                 if(target<=asset.Version){status.Text=$"Installed {asset.Version}. Registry latest is {target}.";return;}
                 var url=asset.DownloadUri(target);
                 origin=url.ToString();
+                status.Text="Downloading "+asset.Library+" "+target+" for preview...";
                 bytes=await ClientAsset.Fetch(url,8*1024*1024);
             }
             else
@@ -100,7 +102,7 @@ internal sealed class LibraryWindow : Form
             var refreshed=await Task.Run(()=>Scan.Run(root,null));
             ShowAssets(refreshed);
             status.Text="Updated "+asset.File+". Backup: "+backup;
-        } catch(Exception e){MessageBox.Show(this,e.Message,"Library update");}
+        } catch(Exception e){status.Text="Update failed for "+asset.File;MessageBox.Show(this,e.GetBaseException().Message,"Library update");}
         finally{actions.Enabled=true;}
     }
 }

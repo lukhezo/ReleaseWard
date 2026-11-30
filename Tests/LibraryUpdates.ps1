@@ -17,9 +17,9 @@ $release=New-Item -Type Directory "$base/approved" -Force
 $jq='Classic/Scripts/jquery-1.12.4.min.js'
 $bs='Modern/wwwroot/lib/bootstrap/dist/css/bootstrap.min.css'
 '/*! jQuery v1.12.4 | test */' | Set-Content "$root/$jq"
-'/*! Bootstrap v4.6.2 (test) */' | Set-Content "$root/$bs"
+'@charset "UTF-8";', '/*! Bootstrap v4.6.2 (test) */' | Set-Content "$root/$bs"
 '/*! jQuery v3.7.1 | test */' | Set-Content "$release/jquery-3.7.1.min.js"
-'/*! Bootstrap v5.3.8 (test) */' | Set-Content "$release/bootstrap.min.css"
+'@charset "UTF-8";/*! Bootstrap v5.3.8 (test) */' | Set-Content "$release/bootstrap.min.css"
 $out=& $cli scan $root
 foreach($token in 'FRAMEWORK-46','JQUERY-LOCAL','BOOTSTRAP-LOCAL-EOL','LIBRARY-DECLARATION','Site.Master','2 client library files'){
  if(!($out -match $token)){throw "Missing $token"}

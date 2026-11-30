@@ -25,6 +25,8 @@ internal sealed class ClientAsset
         if(!match.Success) return null;
         string library=match.Groups[1].Value.ToLowerInvariant();
         string head=Encoding.UTF8.GetString(bytes,0,Math.Min(4096,bytes.Length)).TrimStart('\uFEFF');
+        if (path.EndsWith(".css", StringComparison.OrdinalIgnoreCase))
+            head = Regex.Replace(head, @"^\s*@charset\s+""UTF-8""\s*;", "", RegexOptions.IgnoreCase);
         var banner=Regex.Match(head,@"^\s*/\*[\s*!]*(?:@preserve\s+)?"+library+
             @"(?: JavaScript Library)?\s+v?(\d+\.\d+\.\d+)(?=[\s|(*]|$)",RegexOptions.IgnoreCase);
         return new ClientAsset{File=path,Library=library,Variant=match.Groups[3].Value.ToLowerInvariant(),
