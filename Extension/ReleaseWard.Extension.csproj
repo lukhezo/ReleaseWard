@@ -12,11 +12,11 @@
   <VSCTCompile Include="Commands.vsct"><ResourceName>Menus.ctmenu</ResourceName></VSCTCompile>
 </ItemGroup>
 <ItemGroup><Content Include="../Audit/bin/$(Configuration)/net472/ReleaseWard.exe"><Link>Scanner\ReleaseWard.exe</Link><IncludeInVSIX>true</IncludeInVSIX><CopyToOutputDirectory>Never</CopyToOutputDirectory></Content>
+<Content Include="../Operations/*.ps1"><Link>Operations\%(Filename)%(Extension)</Link><IncludeInVSIX>true</IncludeInVSIX></Content>
+<Content Include="../README-CISO.md"><Link>README-CISO.md</Link><IncludeInVSIX>true</IncludeInVSIX></Content>
+<Content Include="../Audit/bin/$(Configuration)/net472/NuGet.Versioning.dll"><Link>Scanner\NuGet.Versioning.dll</Link><IncludeInVSIX>true</IncludeInVSIX></Content>
 <Content Include="../Audit/bin/$(Configuration)/net472/Newtonsoft.Json.dll"><Link>Scanner\Newtonsoft.Json.dll</Link><IncludeInVSIX>true</IncludeInVSIX><CopyToOutputDirectory>Never</CopyToOutputDirectory></Content>
 <Content Include="../Audit/bin/$(Configuration)/net472/HtmlAgilityPack.dll"><Link>Scanner\HtmlAgilityPack.dll</Link><IncludeInVSIX>true</IncludeInVSIX><CopyToOutputDirectory>Never</CopyToOutputDirectory></Content>
 <Content Include="../Audit/bin/$(Configuration)/net472/System.Web.Razor.dll"><Link>Scanner\System.Web.Razor.dll</Link><IncludeInVSIX>true</IncludeInVSIX><CopyToOutputDirectory>Never</CopyToOutputDirectory></Content>
 <Content Include="../Audit/bin/$(Configuration)/net472/ReleaseWard.exe.config"><Link>Scanner\ReleaseWard.exe.config</Link><IncludeInVSIX>true</IncludeInVSIX><CopyToOutputDirectory>Never</CopyToOutputDirectory></Content></ItemGroup>
 </Project>
-
-
-

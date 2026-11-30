@@ -14,6 +14,7 @@ internal sealed class Scan
     internal readonly List<string> Errors = new();
     internal readonly List<ClientAsset> Assets = new();
     internal int FindingCount => Findings.Count(f=>f.Rule!="LIBRARY-DECLARATION");
+    internal readonly List<BaselineResult> Controls = new();
     internal int Files;
     internal readonly string BackupFolder = Path.Combine(Path.GetTempPath(),"ReleaseWard","Backups",Guid.NewGuid().ToString("N"));
     readonly Dictionary<string,byte[]> snapshots = new();
@@ -23,7 +24,7 @@ internal sealed class Scan
         {".git",".vs","bin","obj","packages","node_modules"};
     Scan(string root) { this.root=root; }
 
-    internal static Scan Run(string directory,string pinFile)
+    internal static Scan Run(string directory,string pinFile,Advisories feed=null,bool auditBaseline=false)
     {
         var scan = new Scan(Path.GetFullPath(directory));
         var pins = new Dictionary<string,string>(StringComparer.Ordinal);
@@ -54,7 +55,8 @@ internal sealed class Scan
                     bool config=entry.Name.Equals("web.config",StringComparison.OrdinalIgnoreCase) && Directory.EnumerateFiles(dir,"*.*proj").Any(f=>f.EndsWith(".csproj",StringComparison.OrdinalIgnoreCase)||f.EndsWith(".vbproj",StringComparison.OrdinalIgnoreCase));
                     bool manifest=ProjectInventory.Manifest(entry.Name);
                     bool asset=ClientAsset.Candidate(entry.Name);
-                    if(!config && !manifest && !asset && !new[]{".cshtml",".html",".htm",".aspx",".ascx",".master"}.Contains(entry.Extension,StringComparer.OrdinalIgnoreCase)) continue;
+                    bool locked=feed!=null && entry.Name.Equals("packages.lock.json",StringComparison.OrdinalIgnoreCase);
+                    if(!locked && !config && !manifest && !asset && !new[]{".cshtml",".html",".htm",".aspx",".ascx",".master"}.Contains(entry.Extension,StringComparer.OrdinalIgnoreCase)) continue;
                     try {
                         var bytes=File.ReadAllBytes(entry.FullName);
 
@@ -71,7 +73,19 @@ internal sealed class Scan
                             continue;
                         }
                         var source=Decode(bytes,out _);
-                        var results=manifest?ProjectInventory.Inspect(relative,source):config?IisConfiguration.Inspect(source,relative):Rules.Inspect(source,relative,pins);
+                        if(feed!=null && (entry.Extension.Equals(".csproj",StringComparison.OrdinalIgnoreCase) || entry.Extension.Equals(".vbproj",StringComparison.OrdinalIgnoreCase)) &&
+                            !File.Exists(Path.Combine(dir,"packages.lock.json")) && !File.Exists(Path.Combine(dir,"packages.config")))
+                            scan.Errors.Add(relative+" - no adjacent resolved dependency inventory. NuGet coverage unknown for this project.");
+                        if(config && auditBaseline)
+                        {
+                            var controls=Baseline.Check(relative,source).ToList();
+                            scan.Controls.AddRange(controls);
+                            foreach(var c in controls.Where(c=>c.Status=="Fail"))
+                                scan.Findings.Add(new Finding{File=relative,Rule="RW-BASELINE",Severity="Moderate",Guidance=c.Name+". "+c.Guidance});
+                        }
+                        if(feed!=null && (locked || entry.Name.Equals("packages.config",StringComparison.OrdinalIgnoreCase)))
+                            scan.Findings.AddRange(feed.Inspect(relative,source));
+                        var results=locked?new List<Finding>():manifest?ProjectInventory.Inspect(relative,source):config?IisConfiguration.Inspect(source,relative):Rules.Inspect(source,relative,pins);
                         scan.Findings.AddRange(results);
                         if(results.Any(x=>x.Fixable)) scan.snapshots[relative]=Hash(bytes);
                         scan.Files++;
@@ -153,10 +167,3 @@ internal sealed class Scan
         return count;
     }
 }
-
-
-
-
-
-
-

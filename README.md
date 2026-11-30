@@ -82,3 +82,29 @@ For an offline preview run **update-library ROOT RELATIVE-ASSET APPROVED-RELEASE
 ## .NET 11 target projects
 
 Tests/Net11Mvc.ps1 builds a net11.0 ASP.NET Core MVC application with the installed .NET 11 SDK and scans it with the executable extracted from the Release VSIX. It checks that a finding in an MVC Area is reported with the correct file, line and Area. The extension and scanner keep their own host requirements. This test exercises saved MVC source and assets.
+
+## CISO assessments in 0.4.0
+
+[Share the CISO capabilities briefing](README-CISO.md). The checklist title and the CLI score command display the current product overlap estimate. These are product capability points. Application findings are counted separately.
+
+From PowerShell in the repository root:
+
+~~~powershell
+$tool = (Resolve-Path './Audit/bin/Release/net472/ReleaseWard.exe').Path
+& $tool score
+& $tool assess 'C:\src\Portal' 'C:\AuditReports\Portal'
+& $tool assess-online 'C:\src\Portal' 'C:\AuditReports\Portal'
+& $tool refresh-feed 'C:\AuditReports\nuget-advisories.json'
+& $tool assess 'C:\src\Portal' 'C:\AuditReports\Portal' 'C:\AuditReports\nuget-advisories.json'
+~~~
+
+Create the snapshot parent directory first. An online assessment fetches the official NuGet advisory index and all pages for that run. A failed refresh returns exit 2. Offline matching reads packages.config and packages.lock.json. Commit or generate a current lockfile for SDK projects to include resolved transitive dependencies. Snapshots older than seven days mark the report incomplete. The snapshot timestamp is the newest NuGet advisory page timestamp, so a quiet upstream feed can warrant manual verification.
+
+Each assessment writes assessment.html and assessment.json together in a fresh run directory. Keep the report directory outside the scan root. Source assessment exit codes are 0 for completed with no findings, 1 for completed with findings, and 2 for incomplete coverage or operational failure. Coverage is bounded by the indicated scan scope. Each run evaluates eligible classic configuration files. Missing explicit baseline values appear as Review. The score and reports never imply that a passing project is vulnerability-free.
+
+~~~powershell
+.\Operations\Register-Assessment.ps1 -Scanner $tool -ProjectRoot 'C:\src\Portal' -ReportDirectory 'C:\AuditReports\Portal' -At '09:00' -RefreshAdvisories -Preview
+.\Operations\Get-HostEvidence.ps1 -OutputFile 'C:\AuditReports\host-evidence.json'
+~~~
+
+Omit -Preview to register a real task. The task name includes a digest of the source path. Use Task Scheduler to inspect the last result, update or remove the task. The current user must be signed in. With -RefreshAdvisories each scheduled run downloads advisory data. Without it the scheduled assessment is source and configuration only. The host collector is separate, uses local Windows management and update APIs and requires a new output filename. It sends no network probes or remote credentials. An inaccessible collector section is included in errors and yields exit 2. Both scripts and the CISO briefing ship in the VSIX. Tests/Assessment.ps1 exercises the new assessment workflow.

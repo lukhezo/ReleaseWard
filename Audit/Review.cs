@@ -55,11 +55,32 @@ internal sealed class Review : Form
         };
         var checklist=new Button{Text="CISO checklist",AutoSize=true};
         checklist.Click+=(_,__)=>{
-            using var view=new Form{Text="Application security review checklist",Width=1150,Height=620};
+            using var view=new Form{Text="CISO checklist | "+AssessmentReport.Score,Width=1150,Height=620};
             view.Controls.Add(new DataGridView{Dock=DockStyle.Fill,ReadOnly=true,AllowUserToAddRows=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.DisplayedCells,DataSource=SecurityCatalog.Rows});
             view.ShowDialog(this);
         };
-        bar.Controls.AddRange(new Control[]{scan,libraries,checklist,load,fix,new Label{Text="Application host",AutoSize=true},hostname,evidence});
+        var export=new Button{Text="CISO report...",AutoSize=true};
+        export.Click+=async (_,__)=>{
+            using var picker=new FolderBrowserDialog{Description="Choose an assessment history directory outside the source tree"};
+            if(picker.ShowDialog(this)!=DialogResult.OK)return;
+            string output=picker.SelectedPath;
+            var choice=MessageBox.Show(this,"Include an offline NuGet advisory snapshot? Choose No for a source and configuration assessment.","Report coverage",MessageBoxButtons.YesNoCancel);
+            if(choice==DialogResult.Cancel)return;
+            string feed=null;
+            if(choice==DialogResult.Yes){
+                using var file=new OpenFileDialog{Filter="Advisory snapshot|*.json"};
+                if(file.ShowDialog(this)!=DialogResult.OK)return;
+                feed=file.FileName;
+            }
+            bar.Enabled=false;
+            try{
+                string report=null;
+                int code=await Task.Run(()=>AssessmentReport.Write(root,output,feed,path=>report=path));
+                MessageBox.Show(this,report+(code==2?"\nIncomplete coverage. See report exceptions.":""),"Assessment saved");
+            }catch(Exception ex){MessageBox.Show(this,ex.Message,"Assessment failed");}
+            finally{bar.Enabled=true;}
+        };
+        bar.Controls.AddRange(new Control[]{scan,libraries,checklist,export,load,fix,new Label{Text="Application host",AutoSize=true},hostname,evidence});
         Controls.AddRange(new Control[]{grid,bar,status});
         Shown+=async (_,__)=>await RefreshResults(false);
     }
@@ -83,7 +104,3 @@ internal sealed class Review : Form
         finally{bar.Enabled=true;}
     }
 }
-
-
-
-
