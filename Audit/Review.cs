@@ -8,7 +8,7 @@ namespace ReleaseWard;
 
 internal sealed class Review : Form
 {
-    readonly DataGridView grid=new(){Dock=DockStyle.Fill,ReadOnly=true,SelectionMode=DataGridViewSelectionMode.FullRowSelect,AllowUserToAddRows=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.DisplayedCells};
+    readonly DataGridView grid=new(){Dock=DockStyle.Fill,AutoGenerateColumns=false,EditMode=DataGridViewEditMode.EditOnEnter,SelectionMode=DataGridViewSelectionMode.FullRowSelect,AllowUserToAddRows=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.DisplayedCells};
     readonly FlowLayoutPanel bar=new(){Dock=DockStyle.Top,AutoSize=true};
     readonly Button fix=new(){Text="Fix all approved",AutoSize=true};
     readonly Label status=new(){Dock=DockStyle.Bottom,AutoSize=true};
@@ -26,6 +26,15 @@ internal sealed class Review : Form
         this.pins=pins;
         Text="ReleaseWard — "+root;
         Width=1150; Height=600;
+        grid.Columns.Add(new DataGridViewCheckBoxColumn{Name="Pick",HeaderText="Select fix",SortMode=DataGridViewColumnSortMode.NotSortable});
+        foreach(string field in new[]{"Severity","Rule","File","Line","Area","Guidance"})
+            grid.Columns.Add(new DataGridViewTextBoxColumn{Name=field,HeaderText=field,DataPropertyName=field,ReadOnly=true});
+        grid.CurrentCellDirtyStateChanged+=(_,__)=>{
+            if(grid.IsCurrentCellDirty && grid.CurrentCell?.OwningColumn.Name=="Pick")
+                grid.CommitEdit(DataGridViewDataErrorContexts.Commit);
+        };
+        grid.CellValueChanged+=(_,e)=>{if(e.RowIndex>=0 && e.ColumnIndex==0)UpdateFixButton();};
+        selectedFix.Enabled=false;
         var scan=new Button{Text="Rescan",AutoSize=true};
         var load=new Button{Text="Load trusted pins…",AutoSize=true};
         scan.Click+=async (_,__)=>await RefreshResults(false);
@@ -34,7 +43,7 @@ internal sealed class Review : Form
             if(picker.ShowDialog(this)==DialogResult.OK){this.pins=picker.FileName;await RefreshResults(false);}
         };
         selectedFix.Click+=async (_,__)=>{
-            var selection=new HashSet<Finding>(grid.SelectedRows.Cast<DataGridViewRow>().Select(r=>r.DataBoundItem as Finding).Where(f=>f?.Fixable==true));
+            var selection=new HashSet<Finding>(CheckedFixes());
             if(selection.Count==0){MessageBox.Show(this,"Select one or more rows that have an automatic fix.");return;}
             var preview=string.Join(Environment.NewLine,selection.Select(f=>$"{f.File} ({f.Line}) — {f.Guidance}"));
             if(MessageBox.Show(this,preview,"Apply selected fixes and rescan?",MessageBoxButtons.OKCancel)==DialogResult.OK)
@@ -54,7 +63,7 @@ internal sealed class Review : Form
             try {
                 var report=await Task.Run(()=>Evidence.Load(picker.FileName,host));
                 deployment=report;
-                grid.DataSource=report.Findings;
+                BindFindings(report.Findings);
                 status.Text=report.Summary;
                 selectedFix.Enabled=fix.Enabled=false;
             } catch(Exception e){MessageBox.Show(this,e.Message,"Evidence import");}
@@ -114,7 +123,7 @@ internal sealed class Review : Form
             dialog.Controls.Add(address);dialog.Controls.Add(go);dialog.AcceptButton=go;
             if(dialog.ShowDialog(this)!=DialogResult.OK)return;
             bar.Enabled=false;
-            try{deployment=await Evidence.LocalResponse(address.Text.Trim());grid.DataSource=deployment.Findings;status.Text=deployment.Summary;selectedFix.Enabled=fix.Enabled=false;}
+            try{deployment=await Evidence.LocalResponse(address.Text.Trim());BindFindings(deployment.Findings);status.Text=deployment.Summary;selectedFix.Enabled=fix.Enabled=false;}
             catch(Exception ex){MessageBox.Show(this,ex.Message,"Local page check failed");}
             finally{bar.Enabled=true;}
         };
@@ -130,6 +139,29 @@ internal sealed class Review : Form
         Controls.AddRange(new Control[]{grid,more,bar,status});
         Shown+=async (_,__)=>await RefreshResults(false);
     }
+    IEnumerable<Finding> CheckedFixes() => grid.Rows.Cast<DataGridViewRow>()
+        .Where(row=>row.Cells["Pick"].Value is true)
+        .Select(row=>row.DataBoundItem as Finding).Where(f=>f?.Fixable==true);
+
+    void UpdateFixButton()
+    {
+        int count=CheckedFixes().Count();
+        selectedFix.Enabled=count>0;
+        selectedFix.Text=count==0?"Fix selected...":$"Fix selected ({count})...";
+    }
+
+    void BindFindings(List<Finding> findings)
+    {
+        grid.DataSource=findings;
+        foreach(DataGridViewRow row in grid.Rows)
+        {
+            if(row.DataBoundItem is Finding f && f.Fixable)row.Cells["Pick"].Value=false;
+            else { row.Cells["Pick"]=new DataGridViewTextBoxCell{ToolTipText="Manual review"}; row.Cells["Pick"].ReadOnly=true; }
+        }
+        grid.ClearSelection();
+        UpdateFixButton();
+    }
+
     async Task RefreshResults(bool apply,ISet<Finding> selected=null)
     {
         bar.Enabled=false;
@@ -140,8 +172,8 @@ internal sealed class Review : Form
             string[] errors=Array.Empty<string>();
             if(apply){applied=await Task.Run(()=>result.Apply(selected));sessionEdits.AddRange(result.Applied);errors=result.Errors.ToArray();}
             result=await Task.Run(()=>Scan.Run(root,pins,null,true));
-            grid.DataSource=result.Findings.OrderBy(x=>x.File).ThenBy(x=>x.Line).ToList();
-            selectedFix.Enabled=fix.Enabled=result.Findings.Any(x=>x.Fixable);
+            BindFindings(result.Findings.OrderByDescending(x=>x.Fixable).ThenBy(x=>x.File).ThenBy(x=>x.Line).ToList());
+            fix.Enabled=result.Findings.Any(x=>x.Fixable);
             var problems=errors.Concat(result.Errors).Distinct().ToArray();
             status.Text=$"{result.Files} files scanned. {result.Assets.Count} client library files. {result.FindingCount} findings. {problems.Length} errors."+(apply?$" Applied {applied} edits.":"");
             if(applied>0) status.Text+=" Backups: "+backup;
