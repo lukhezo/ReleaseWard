@@ -17,10 +17,10 @@ internal sealed class LibraryWindow : Form
     {
         this.root=root;
         Text="jQuery and Bootstrap updates"; Width=1050;Height=480;
-        var online=new Button{Text="Update selected file to latest...",AutoSize=true};
-        var offline=new Button{Text="Install approved local release...",AutoSize=true};
-        online.Click+=async (_,__)=>await UpdateAsset(true);
-        offline.Click+=async (_,__)=>await UpdateAsset(false);
+        var online=new Button{Text="Update all to latest...",AutoSize=true};
+        var offline=new Button{Text="Install local release for selected file...",AutoSize=true};
+        online.Click+=async (_,__)=>await UpdateAll();
+        offline.Click+=async (_,__)=>await UpdateLocalAsset();
         var packages=new Button{Text="Update packages.config entries...",AutoSize=true,Visible=scan.LegacyPackages.Count>0};
         packages.Click+=async (_,__)=>await UpdateNuGet();
         actions.Controls.AddRange(new Control[]{online,offline,packages});
@@ -32,7 +32,7 @@ internal sealed class LibraryWindow : Form
     {
         inventory=scan;
         grid.DataSource=scan.Assets.OrderBy(x=>x.File).ToList();
-        status.Text=$"{scan.Assets.Count} local assets. Select the distribution file to update. {scan.LegacyPackages.Count} classic NuGet library declarations.";
+        status.Text=$"{scan.Assets.Count} local assets. Update all checks every listed file. {scan.LegacyPackages.Count} classic NuGet library declarations.";
     }
     async Task UpdateNuGet()
     {
@@ -67,7 +67,33 @@ internal sealed class LibraryWindow : Form
         try{ShowAssets(await Task.Run(()=>Scan.Run(root,null)));}
         catch(Exception e){MessageBox.Show(this,e.Message,"Rescan failed");}
     }
-    async Task UpdateAsset(bool online)
+    async Task UpdateAll()
+    {
+        actions.Enabled=false;
+        try
+        {
+            status.Text="Checking releases and preparing all files...";
+            var batch=await LibraryBatch.Prepare(root,inventory.Assets,a=>a.Latest(),u=>ClientAsset.Fetch(u,8*1024*1024));
+            using var preview=new Form{Text="Review library updates",Width=900,Height=520,StartPosition=FormStartPosition.CenterParent};
+            var files=new TextBox{Multiline=true,ReadOnly=true,Dock=DockStyle.Fill,WordWrap=false,ScrollBars=ScrollBars.Both,Lines=batch.Preview.ToArray()};
+            var buttons=new FlowLayoutPanel{Dock=DockStyle.Bottom,AutoSize=true};
+            var apply=new Button{Text=$"Update {batch.Count} files",Enabled=batch.Count>0,DialogResult=DialogResult.OK};
+            var cancel=new Button{Text="Close",DialogResult=DialogResult.Cancel};
+            buttons.Controls.AddRange(new Control[]{apply,cancel});
+            preview.Controls.AddRange(new Control[]{files,buttons});
+            preview.CancelButton=cancel;
+            ReviewStyle.Apply(preview,"Review jQuery and Bootstrap updates",apply);
+            status.Text=$"{batch.Count} files eligible out of {inventory.Assets.Count}.";
+            if(preview.ShowDialog(this)!=DialogResult.OK)return;
+            var backup=await Task.Run(()=>batch.Apply(root));
+            ShowAssets(await Task.Run(()=>Scan.Run(root,null)));
+            status.Text=$"Updated {batch.Count} files. Backups: {backup}";
+        }
+        catch(Exception e){status.Text="Update all could not finish.";MessageBox.Show(this,e.Message,"Library updates");}
+        finally{actions.Enabled=true;}
+    }
+
+    async Task UpdateLocalAsset()
     {
         if(!(grid.CurrentRow?.DataBoundItem is ClientAsset asset) || asset.Version==null)
         { MessageBox.Show(this,"Select a file with a recognized release banner.");return; }
@@ -78,23 +104,10 @@ internal sealed class LibraryWindow : Form
             byte[] bytes;
             Version target;
             string origin;
-            if(online)
-            {
-                status.Text="Checking latest "+asset.Library+" release...";
-                target=await asset.Latest();
-                if(target<=asset.Version){status.Text=$"Installed {asset.Version}. Registry latest is {target}.";return;}
-                var url=asset.DownloadUri(target);
-                origin=url.ToString();
-                status.Text="Downloading "+asset.Library+" "+target+" for preview...";
-                bytes=await ClientAsset.Fetch(url,8*1024*1024);
-            }
-            else
-            {
-                using var dialog=new OpenFileDialog{Title="Select the approved release of the same distribution variant"};
-                if(dialog.ShowDialog(this)!=DialogResult.OK)return;
-                origin=dialog.FileName;
-                bytes=asset.ApprovedRelease(origin,out target);
-            }
+            using var dialog=new OpenFileDialog{Title="Select the approved release of the same distribution variant"};
+            if(dialog.ShowDialog(this)!=DialogResult.OK)return;
+            origin=dialog.FileName;
+            bytes=asset.ApprovedRelease(origin,out target);
             if(target<=asset.Version || ClientAsset.Identify(asset.File,bytes)?.Version!=target)
                 throw new InvalidDataException("No matching newer release was found in the file.");
             var message=$"{asset.File}\n{asset.Library} {asset.Version} → {target}\nSource: {origin}\n\nReplace this local copy and keep its path? Review custom edits, SRI hashes, caching and companion CSS/JS files. Package restore may overwrite managed assets.";

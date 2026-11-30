@@ -79,6 +79,12 @@ internal sealed class ClientAsset
         var candidate=Identify(File,replacement);
         if(Version==null || candidate?.Version!=expected || expected<=Version)
             throw new InvalidDataException("The release banner must identify a newer version of the selected library.");
+        var folder=Path.Combine(Path.GetTempPath(),"BeautifyCode","Backups",Guid.NewGuid().ToString("N"));
+        return Replace(root,original,replacement,folder);
+    }
+
+    internal string Replace(string root,byte[] original,byte[] replacement,string folder)
+    {
         var path=Path.GetFullPath(Path.Combine(root,File));
         if(!path.StartsWith(Path.GetFullPath(root).TrimEnd('\\')+"\\",StringComparison.OrdinalIgnoreCase))
             throw new IOException("Asset is outside the scan root.");
@@ -88,7 +94,6 @@ internal sealed class ClientAsset
         using var snapshot=new MemoryStream();
         held.CopyTo(snapshot);
         if(!original.SequenceEqual(snapshot.ToArray())) throw new IOException("The selected asset changed. Rescan before updating.");
-        var folder=Path.Combine(Path.GetTempPath(),"BeautifyCode","Backups",Guid.NewGuid().ToString("N"));
         var backup=Path.Combine(folder,File);
         Directory.CreateDirectory(Path.GetDirectoryName(backup));
         string temp=Path.Combine(Path.GetDirectoryName(path),Path.GetRandomFileName());
