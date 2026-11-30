@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup>
+  <TargetFramework>net472</TargetFramework><LangVersion>latest</LangVersion><GeneratePkgDefFile>true</GeneratePkgDefFile>
+  <IncludeAssemblyInVSIXContainer>true</IncludeAssemblyInVSIXContainer><VSSDKBuildToolsAutoSetup>true</VSSDKBuildToolsAutoSetup>
+  <VsSDKIncludes>$(NuGetPackageRoot)\microsoft.vssdk.buildtools\18.9.820\tools\VSSDK\inc</VsSDKIncludes>
+</PropertyGroup>
+<ItemGroup>
+  <Reference Include="System.Design"/><ProjectCapability Include="CreateVsixContainer"/>
+  <PackageReference Include="Microsoft.VisualStudio.SDK" Version="17.14.40265" ExcludeAssets="runtime"/>
+  <PackageReference Include="Microsoft.VSSDK.BuildTools" Version="18.9.820" PrivateAssets="all"/>
+  <ProjectReference Include="../Audit/ReleaseWard.csproj" ReferenceOutputAssembly="false"/>
+  <VSCTCompile Include="Commands.vsct"><ResourceName>Menus.ctmenu</ResourceName></VSCTCompile>
+</ItemGroup>
+<ItemGroup><Content Include="../Audit/bin/$(Configuration)/net472/ReleaseWard.exe"><Link>Scanner\ReleaseWard.exe</Link><IncludeInVSIX>true</IncludeInVSIX><CopyToOutputDirectory>Never</CopyToOutputDirectory></Content>
+<Content Include="../Audit/bin/$(Configuration)/net472/Newtonsoft.Json.dll"><Link>Scanner\Newtonsoft.Json.dll</Link><IncludeInVSIX>true</IncludeInVSIX><CopyToOutputDirectory>Never</CopyToOutputDirectory></Content>
+<Content Include="../Audit/bin/$(Configuration)/net472/HtmlAgilityPack.dll"><Link>Scanner\HtmlAgilityPack.dll</Link><IncludeInVSIX>true</IncludeInVSIX><CopyToOutputDirectory>Never</CopyToOutputDirectory></Content>
+<Content Include="../Audit/bin/$(Configuration)/net472/System.Web.Razor.dll"><Link>Scanner\System.Web.Razor.dll</Link><IncludeInVSIX>true</IncludeInVSIX><CopyToOutputDirectory>Never</CopyToOutputDirectory></Content>
+<Content Include="../Audit/bin/$(Configuration)/net472/ReleaseWard.exe.config"><Link>Scanner\ReleaseWard.exe.config</Link><IncludeInVSIX>true</IncludeInVSIX><CopyToOutputDirectory>Never</CopyToOutputDirectory></Content></ItemGroup>
+</Project>
+
+
+
