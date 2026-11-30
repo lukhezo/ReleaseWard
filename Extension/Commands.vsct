@@ -1,5 +1,5 @@
 <CommandTable xmlns="http://schemas.microsoft.com/VisualStudio/2005-10-18/CommandTable">
 <Extern href="stdidcmd.h"/><Extern href="vsshlids.h"/>
 <Commands package="pkg"><Groups><Group guid="cmd" id="group" priority="0x0700"><Parent guid="guidSHLMainMenu" id="IDM_VS_MENU_TOOLS"/></Group></Groups>
-<Buttons><Button guid="cmd" id="audit" priority="0x0100" type="Button"><Parent guid="cmd" id="group"/><Strings><ButtonText>BeautifyCode…</ButtonText></Strings></Button></Buttons></Commands>
+<Buttons><Button guid="cmd" id="audit" priority="0x0100" type="Button"><Parent guid="cmd" id="group"/><Strings><ButtonText>Beautify Code&#x2026;</ButtonText></Strings></Button></Buttons></Commands>
 <Symbols><GuidSymbol name="pkg" value="{93c99537-d2f2-498f-b2cc-d8544cd09301}"/><GuidSymbol name="cmd" value="{1689a316-9857-4463-a92a-eb612e93512d}"><IDSymbol name="group" value="0x1040"/><IDSymbol name="audit" value="0x0100"/></GuidSymbol></Symbols></CommandTable>

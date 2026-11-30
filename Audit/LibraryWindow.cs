@@ -25,6 +25,7 @@ internal sealed class LibraryWindow : Form
         packages.Click+=async (_,__)=>await UpdateNuGet();
         actions.Controls.AddRange(new Control[]{online,offline,packages});
         Controls.AddRange(new Control[]{grid,actions,status});
+        ReviewStyle.Apply(this,"jQuery and Bootstrap updates",online);
         ShowAssets(scan);
     }
     void ShowAssets(Scan scan)
@@ -52,6 +53,7 @@ internal sealed class LibraryWindow : Form
         };
         bar.Controls.AddRange(new Control[]{new Label{Text="Target version",AutoSize=true},version,copy,apply});
         dialog.Controls.AddRange(new Control[]{list,bar});
+        ReviewStyle.Apply(dialog,"Update a NuGet package",apply);
         if(dialog.ShowDialog(this)!=DialogResult.OK)return;
         var package=Selected();
         string target=package.Target(version.Text);

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
- <Metadata><Identity Id="Nxumalo.WebAudit.93c99537" Version="0.8.1" Language="en-US" Publisher="BeautifyCode"/><DisplayName>BeautifyCode</DisplayName><Description xml:space="preserve">Review security findings in Razor views and apply trusted asset integrity pins.</Description><Tags>security,razor,aspnet</Tags></Metadata>
+ <Metadata><Identity Id="Nxumalo.WebAudit.93c99537" Version="0.8.2" Language="en-US" Publisher="BeautifyCode"/><DisplayName>BeautifyCode</DisplayName><Description xml:space="preserve">Review security findings in Razor views and apply trusted asset integrity pins.</Description><Tags>security,razor,aspnet</Tags></Metadata>
  <Installation><InstallationTarget Id="Microsoft.VisualStudio.Community" Version="[17.14,19.0)"><ProductArchitecture>amd64</ProductArchitecture></InstallationTarget></Installation>
  <Dependencies><Dependency Id="Microsoft.Framework.NDP" DisplayName="Microsoft .NET Framework" Version="[4.7.2,)"/></Dependencies>
  <Prerequisites><Prerequisite Id="Microsoft.VisualStudio.Component.CoreEditor" Version="[17.14,19.0)" DisplayName="Visual Studio 2026 core editor"/></Prerequisites>

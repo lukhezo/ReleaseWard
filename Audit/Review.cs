@@ -29,6 +29,16 @@ internal sealed class Review : Form
         grid.Columns.Add(new DataGridViewCheckBoxColumn{Name="Pick",HeaderText="Select fix",SortMode=DataGridViewColumnSortMode.NotSortable});
         foreach(string field in new[]{"Severity","Rule","File","Line","Area","Guidance"})
             grid.Columns.Add(new DataGridViewTextBoxColumn{Name=field,HeaderText=field,DataPropertyName=field,ReadOnly=true});
+        var fileColumn=grid.Columns["File"];
+        fileColumn.AutoSizeMode=DataGridViewAutoSizeColumnMode.Fill;
+        fileColumn.FillWeight=40;
+        fileColumn.MinimumWidth=220;
+        var guidanceColumn=grid.Columns["Guidance"];
+        guidanceColumn.AutoSizeMode=DataGridViewAutoSizeColumnMode.Fill;
+        guidanceColumn.FillWeight=60;
+        guidanceColumn.MinimumWidth=290;
+        guidanceColumn.DefaultCellStyle.WrapMode=DataGridViewTriState.True;
+        grid.AutoSizeRowsMode=DataGridViewAutoSizeRowsMode.DisplayedCellsExceptHeaders;
         grid.CurrentCellDirtyStateChanged+=(_,__)=>{
             if(grid.IsCurrentCellDirty && grid.CurrentCell?.OwningColumn.Name=="Pick")
                 grid.CommitEdit(DataGridViewDataErrorContexts.Commit);
@@ -79,6 +89,7 @@ internal sealed class Review : Form
         checklist.Click+=(_,__)=>{
             using var view=new Form{Text="CISO checklist | "+AssessmentReport.Score,Width=1150,Height=620};
             view.Controls.Add(new DataGridView{Dock=DockStyle.Fill,ReadOnly=true,SelectionMode=DataGridViewSelectionMode.FullRowSelect,AllowUserToAddRows=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.DisplayedCells,DataSource=SecurityCatalog.Rows});
+            ReviewStyle.Apply(view,"CISO checklist");
             view.ShowDialog(this);
         };
         export.Click+=async (_,__)=>{
@@ -121,6 +132,8 @@ internal sealed class Review : Form
             var address=new TextBox{Dock=DockStyle.Top,Text="https://localhost:",AccessibleName="Development page URL"};
             var go=new Button{Dock=DockStyle.Bottom,Text="Read response headers",DialogResult=DialogResult.OK};
             dialog.Controls.Add(address);dialog.Controls.Add(go);dialog.AcceptButton=go;
+            dialog.Height=260;
+            ReviewStyle.Apply(dialog,"Check local page",go);
             if(dialog.ShowDialog(this)!=DialogResult.OK)return;
             bar.Enabled=false;
             try{deployment=await Evidence.LocalResponse(address.Text.Trim());BindFindings(deployment.Findings);status.Text=deployment.Summary;selectedFix.Enabled=fix.Enabled=false;}
@@ -137,6 +150,7 @@ internal sealed class Review : Form
         bar.Controls.AddRange(new System.Windows.Forms.Control[]{scan,selectedFix,libraries,local,export,advanced});
 
         Controls.AddRange(new Control[]{grid,more,bar,status});
+        ReviewStyle.Apply(this,"Security findings",scan);
         Shown+=async (_,__)=>await RefreshResults(false);
     }
     IEnumerable<Finding> CheckedFixes() => grid.Rows.Cast<DataGridViewRow>()
