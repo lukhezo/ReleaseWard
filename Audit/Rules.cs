@@ -102,6 +102,21 @@ internal static class Rules
             if(editable && source[at-1]=='/') at--;
             bool cors = node.Attributes["crossorigin"]!=null;
             var integrity=Attr("integrity");
+            // Preserve the slim/minified distribution and all other literal tag attributes.
+            const string legacySlim="https://code.jquery.com/jquery-3.4.1.slim.min.js";
+            const string oldDigest="sha256-pasqAKBDmFT4eHoN2ndd6lN370kFiGUFyTiUHWhU7k8=";
+            if(editable && address==legacySlim && integrity==oldDigest && Attr("crossorigin")=="anonymous" &&
+                findings.Count==firstVersionFinding+1 && findings[firstVersionFinding].Rule=="CVE-2020-11022" &&
+                literal.Value.Split(new[]{legacySlim},StringSplitOptions.None).Length==2 &&
+                literal.Value.Split(new[]{oldDigest},StringSplitOptions.None).Length==2 && !pins.ContainsKey(address))
+            {
+                var upgrade=findings[firstVersionFinding];
+                upgrade.At=start;
+                upgrade.RemoveLength=literal.Length;
+                upgrade.Insert=literal.Value.Replace(legacySlim,"https://code.jquery.com/jquery-3.7.1.slim.min.js")
+                    .Replace(oldDigest,"sha256-kmHvs0B+OpCW5GVHUNjv9rOmY0IvSIRcf7zGUDTDQM8=");
+                upgrade.Guidance="Update the pinned jQuery slim CDN reference from 3.4.1 to 3.7.1 and replace its integrity hash. Test page behaviour before release.";
+            }
             var tokens=Regex.Split(integrity.Trim(),@"\s+");
             bool simple=tokens.Length==1 && Scan.ValidDigest(tokens[0]);
             bool approvedPin=pins.TryGetValue(address,out var pin);

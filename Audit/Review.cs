@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -7,13 +8,17 @@ namespace ReleaseWard;
 
 internal sealed class Review : Form
 {
-    readonly DataGridView grid=new(){Dock=DockStyle.Fill,ReadOnly=true,AllowUserToAddRows=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.DisplayedCells};
+    readonly DataGridView grid=new(){Dock=DockStyle.Fill,ReadOnly=true,SelectionMode=DataGridViewSelectionMode.FullRowSelect,AllowUserToAddRows=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.DisplayedCells};
     readonly FlowLayoutPanel bar=new(){Dock=DockStyle.Top,AutoSize=true};
     readonly Button fix=new(){Text="Fix all approved",AutoSize=true};
     readonly Label status=new(){Dock=DockStyle.Bottom,AutoSize=true};
     readonly string root;
     string pins;
     Scan result;
+    Evidence deployment;
+    readonly List<Finding> sessionEdits=new();
+    readonly Button selectedFix=new(){Text="Fix selected...",AutoSize=true};
+    readonly Button export=new(){Text="Export CISO action list...",AutoSize=true};
 
     internal Review(string root,string pins)
     {
@@ -28,6 +33,13 @@ internal sealed class Review : Form
             using var picker=new OpenFileDialog{Filter="Trusted pins (*.tsv)|*.tsv|All files|*.*"};
             if(picker.ShowDialog(this)==DialogResult.OK){this.pins=picker.FileName;await RefreshResults(false);}
         };
+        selectedFix.Click+=async (_,__)=>{
+            var selection=new HashSet<Finding>(grid.SelectedRows.Cast<DataGridViewRow>().Select(r=>r.DataBoundItem as Finding).Where(f=>f?.Fixable==true));
+            if(selection.Count==0){MessageBox.Show(this,"Select one or more rows that have an automatic fix.");return;}
+            var preview=string.Join(Environment.NewLine,selection.Select(f=>$"{f.File} ({f.Line}) — {f.Guidance}"));
+            if(MessageBox.Show(this,preview,"Apply selected fixes and rescan?",MessageBoxButtons.OKCancel)==DialogResult.OK)
+                await RefreshResults(true,selection);
+        };
         fix.Click+=async (_,__)=>{
             if(MessageBox.Show(this,"Apply every available edit shown in this scan? Backups will be saved under your temporary folder.","Apply approved fixes",MessageBoxButtons.OKCancel)==DialogResult.OK)
                 await RefreshResults(true);
@@ -41,9 +53,10 @@ internal sealed class Review : Form
             bar.Enabled=false;
             try {
                 var report=await Task.Run(()=>Evidence.Load(picker.FileName,host));
+                deployment=report;
                 grid.DataSource=report.Findings;
                 status.Text=report.Summary;
-                fix.Enabled=false;
+                selectedFix.Enabled=fix.Enabled=false;
             } catch(Exception e){MessageBox.Show(this,e.Message,"Evidence import");}
             finally{bar.Enabled=true;}
         };
@@ -56,28 +69,22 @@ internal sealed class Review : Form
         var checklist=new Button{Text="CISO checklist",AutoSize=true};
         checklist.Click+=(_,__)=>{
             using var view=new Form{Text="CISO checklist | "+AssessmentReport.Score,Width=1150,Height=620};
-            view.Controls.Add(new DataGridView{Dock=DockStyle.Fill,ReadOnly=true,AllowUserToAddRows=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.DisplayedCells,DataSource=SecurityCatalog.Rows});
+            view.Controls.Add(new DataGridView{Dock=DockStyle.Fill,ReadOnly=true,SelectionMode=DataGridViewSelectionMode.FullRowSelect,AllowUserToAddRows=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.DisplayedCells,DataSource=SecurityCatalog.Rows});
             view.ShowDialog(this);
         };
-        var export=new Button{Text="CISO report...",AutoSize=true};
         export.Click+=async (_,__)=>{
-            using var picker=new FolderBrowserDialog{Description="Choose an assessment history directory outside the source tree"};
+            using var picker=new FolderBrowserDialog{Description="Save the CISO action list outside the source tree"};
             if(picker.ShowDialog(this)!=DialogResult.OK)return;
-            string output=picker.SelectedPath;
-            var choice=MessageBox.Show(this,"Include an offline NuGet advisory snapshot? Choose No for a source and configuration assessment.","Report coverage",MessageBoxButtons.YesNoCancel);
-            if(choice==DialogResult.Cancel)return;
-            string feed=null;
-            if(choice==DialogResult.Yes){
-                using var file=new OpenFileDialog{Filter="Advisory snapshot|*.json"};
-                if(file.ShowDialog(this)!=DialogResult.OK)return;
-                feed=file.FileName;
-            }
+            var output=picker.SelectedPath;
             bar.Enabled=false;
             try{
                 string report=null;
-                int code=await Task.Run(()=>AssessmentReport.Write(root,output,feed,path=>report=path));
-                MessageBox.Show(this,report+(code==2?"\nIncomplete coverage. See report exceptions.":""),"Assessment saved");
-            }catch(Exception ex){MessageBox.Show(this,ex.Message,"Assessment failed");}
+                int code=await Task.Run(()=>AssessmentReport.Write(root,output,null,path=>report=path,deployment,sessionEdits,pins));
+                string folder=System.IO.Path.GetDirectoryName(report);
+                if(MessageBox.Show(this,$"Saved the HTML report and ciso-actions.csv in:\n{folder}\n"+
+                    (code==2?"Coverage exceptions are listed separately.\n":"")+"Open the folder?","CISO handoff",MessageBoxButtons.YesNo)==DialogResult.Yes)
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(folder){UseShellExecute=true});
+            }catch(Exception ex){MessageBox.Show(this,ex.Message,"Export failed");}
             finally{bar.Enabled=true;}
         };
         var reconcile=new Button{Text="Compare Tenable CSV...",AutoSize=true};
@@ -99,11 +106,31 @@ internal sealed class Review : Form
             catch(Exception ex){MessageBox.Show(this,ex.Message,"Comparison failed");}
             finally{bar.Enabled=true;}
         };
-        bar.Controls.AddRange(new Control[]{scan,libraries,checklist,export,reconcile,load,fix,new Label{Text="Application host",AutoSize=true},hostname,evidence});
-        Controls.AddRange(new Control[]{grid,bar,status});
+        var local=new Button{Text="Check local page...",AutoSize=true};
+        local.Click+=async (_,__)=>{
+            using var dialog=new Form{Text="Check one running development page",Width=530,Height=140,StartPosition=FormStartPosition.CenterParent};
+            var address=new TextBox{Dock=DockStyle.Top,Text="https://localhost:",AccessibleName="Development page URL"};
+            var go=new Button{Dock=DockStyle.Bottom,Text="Read response headers",DialogResult=DialogResult.OK};
+            dialog.Controls.Add(address);dialog.Controls.Add(go);dialog.AcceptButton=go;
+            if(dialog.ShowDialog(this)!=DialogResult.OK)return;
+            bar.Enabled=false;
+            try{deployment=await Evidence.LocalResponse(address.Text.Trim());grid.DataSource=deployment.Findings;status.Text=deployment.Summary;selectedFix.Enabled=fix.Enabled=false;}
+            catch(Exception ex){MessageBox.Show(this,ex.Message,"Local page check failed");}
+            finally{bar.Enabled=true;}
+        };
+        var advanced=new Button{Text="More tools...",AutoSize=true};
+        var more=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true,Visible=false};
+        bar.EnabledChanged+=(_,__)=>more.Enabled=bar.Enabled;
+        var clear=new Button{Text="Clear deployment evidence",AutoSize=true};
+        clear.Click+=async (_,__)=>{deployment=null;await RefreshResults(false);};
+        more.Controls.AddRange(new System.Windows.Forms.Control[]{fix,load,checklist,new Label{Text="Application host",AutoSize=true},hostname,evidence,clear,reconcile});
+        advanced.Click+=(_,__)=>more.Visible=!more.Visible;
+        bar.Controls.AddRange(new System.Windows.Forms.Control[]{scan,selectedFix,libraries,local,export,advanced});
+
+        Controls.AddRange(new Control[]{grid,more,bar,status});
         Shown+=async (_,__)=>await RefreshResults(false);
     }
-    async Task RefreshResults(bool apply)
+    async Task RefreshResults(bool apply,ISet<Finding> selected=null)
     {
         bar.Enabled=false;
         status.Text=apply?"Applying edits…":"Scanning…";
@@ -111,15 +138,15 @@ internal sealed class Review : Form
             int applied=0;
             string backup=result?.BackupFolder;
             string[] errors=Array.Empty<string>();
-            if(apply){applied=await Task.Run(()=>result.Apply());errors=result.Errors.ToArray();}
-            result=await Task.Run(()=>Scan.Run(root,pins));
+            if(apply){applied=await Task.Run(()=>result.Apply(selected));sessionEdits.AddRange(result.Applied);errors=result.Errors.ToArray();}
+            result=await Task.Run(()=>Scan.Run(root,pins,null,true));
             grid.DataSource=result.Findings.OrderBy(x=>x.File).ThenBy(x=>x.Line).ToList();
-            fix.Enabled=result.Findings.Any(x=>x.Fixable);
+            selectedFix.Enabled=fix.Enabled=result.Findings.Any(x=>x.Fixable);
             var problems=errors.Concat(result.Errors).Distinct().ToArray();
             status.Text=$"{result.Files} files scanned. {result.Assets.Count} client library files. {result.FindingCount} findings. {problems.Length} errors."+(apply?$" Applied {applied} edits.":"");
             if(applied>0) status.Text+=" Backups: "+backup;
             if(problems.Length>0) MessageBox.Show(this,string.Join(Environment.NewLine,problems),"Scan errors");
-        } catch(Exception e){fix.Enabled=false;grid.DataSource=null;status.Text=e.Message;}
+        } catch(Exception e){selectedFix.Enabled=fix.Enabled=false;grid.DataSource=null;status.Text=e.Message;}
         finally{bar.Enabled=true;}
     }
 }

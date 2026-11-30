@@ -138,11 +138,14 @@ internal sealed class Scan
         if(Array.IndexOf(data,(byte)0)>=0) throw new InvalidDataException("Only UTF-8 source is supported.");
         return Utf8.GetString(data,bom?3:0,data.Length-(bom?3:0));
     }
-    internal int Apply()
+    internal readonly List<Finding> Applied = new();
+    internal int Apply(ISet<Finding> selected=null)
     {
         int count=0;
         foreach(var file in snapshots)
         {
+            var edits=Findings.Where(x=>x.File==file.Key && x.Fixable && (selected==null || selected.Contains(x))).OrderByDescending(x=>x.At).ToList();
+            if(edits.Count==0)continue;
             var path=Path.Combine(root,file.Key);
             var temp=Path.Combine(Path.GetDirectoryName(path),Path.GetRandomFileName());
             try {
@@ -154,12 +157,13 @@ internal sealed class Scan
                 var bytes=content.ToArray();
                 if(!Hash(bytes).SequenceEqual(file.Value)) throw new IOException("File changed after scan. Rescan before editing.");
                 string updated=Decode(bytes,out var bom);
-                var edits=Findings.Where(x=>x.File==file.Key && x.Fixable).OrderByDescending(x=>x.At).ToList();
+
                 foreach(var edit in edits) updated=updated.Remove(edit.At,edit.RemoveLength).Insert(edit.At,edit.Insert);
                 File.WriteAllText(temp,updated,new UTF8Encoding(bom,true));
                 var backup=Path.Combine(BackupFolder,file.Key);
                 Directory.CreateDirectory(Path.GetDirectoryName(backup));
                 File.Replace(temp,path,backup);
+                Applied.AddRange(edits);
                 count+=edits.Count;
             } catch(Exception e){Errors.Add(file.Key+" — "+e.Message);}
             finally { if(File.Exists(temp)) File.Delete(temp); }

@@ -29,6 +29,26 @@ internal sealed class Evidence
         return result;
     }
 
+    internal static async System.Threading.Tasks.Task<Evidence> LocalResponse(string address)
+    {
+        if(!HttpUrl(address,out var url) || !url.IsLoopback || url.UserInfo.Length!=0)
+            throw new ArgumentException("Enter a loopback URL for the running application, for example https://localhost:5001/.");
+        using var handler=new System.Net.Http.HttpClientHandler{AllowAutoRedirect=false,UseCookies=false,UseDefaultCredentials=false,UseProxy=false};
+        using var client=new System.Net.Http.HttpClient(handler){Timeout=TimeSpan.FromSeconds(10)};
+        using var response=await client.GetAsync(url,System.Net.Http.HttpCompletionOption.ResponseHeadersRead);
+        var headers=new JArray();
+        foreach(var field in response.Headers.Concat(response.Content.Headers))
+            foreach(var value in field.Value)headers.Add(new JObject{["name"]=field.Key,["value"]=value});
+        var entry=new JObject{
+            ["request"]=new JObject{["url"]=url.AbsoluteUri},
+            ["response"]=new JObject{["status"]=(int)response.StatusCode,["headers"]=headers}
+        };
+        var observed=new Evidence();
+        observed.Har(new JArray(entry),url.Host);
+        observed.Summary="Developer machine GET "+Location(url)+" (HTTP "+(int)response.StatusCode+"). "+observed.Summary;
+        return observed;
+    }
+
     static bool HttpUrl(string value,out Uri url) =>
         Uri.TryCreate(value,UriKind.Absolute,out url) && (url.Scheme=="https" || url.Scheme=="http");
     static bool SameHost(Uri url,string host)=>string.Equals(url.Host,host,StringComparison.OrdinalIgnoreCase);

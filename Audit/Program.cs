@@ -11,6 +11,17 @@ internal static class Program
     static int Main(string[] args)
     {
         try {
+            if(args.Length==4 && args[0]=="handoff-local")
+            {
+                var evidence=Evidence.LocalResponse(args[3]).GetAwaiter().GetResult();
+                return AssessmentReport.Write(args[1],args[2],null,Console.WriteLine,evidence);
+            }
+            if(args.Length>0 && args[0]=="handoff")
+            {
+                if(args.Length!=3 && args.Length!=5)throw new ArgumentException("Usage: handoff PROJECT OUTPUT [HAR-OR-TLS-REPORT HOST]");
+                var evidence=args.Length==5?Evidence.Load(args[3],args[4]):null;
+                return AssessmentReport.Write(args[1],args[2],null,Console.WriteLine,evidence);
+            }
             if(args.Length>0 && args[0]=="reconcile")
             {
                 if(args.Length!=6 && args.Length!=7)throw new ArgumentException("Usage: reconcile PROJECT HOST FINDINGS.csv BASELINE.har|- REPORT-DIRECTORY [RETEST.har]");
