@@ -13,6 +13,7 @@ internal sealed class Review : Form
     readonly Button scan=new(){Text="Scan",AutoSize=true};
     readonly Button libraries=new(){Text="jQuery / Bootstrap updates...",AutoSize=true,Enabled=false};
     readonly Button fix=new(){Text="Fix all approved",AutoSize=true,Enabled=false};
+    readonly ProgressBar busy=new(){Dock=DockStyle.Bottom,Height=8,Style=ProgressBarStyle.Marquee,Visible=false};
     readonly Label status=new(){Dock=DockStyle.Bottom,AutoSize=true};
     readonly string root;
     string pins;
@@ -172,7 +173,7 @@ internal sealed class Review : Form
         advanced.Click+=(_,__)=>more.Visible=!more.Visible;
         bar.Controls.AddRange(new System.Windows.Forms.Control[]{scan,selectedFix,libraries,local,export,advanced});
 
-        Controls.AddRange(new Control[]{grid,more,bar,status});
+        Controls.AddRange(new Control[]{grid,more,bar,busy,status});
         ReviewStyle.Apply(this,"Security findings",scan);
 
     }
@@ -236,7 +237,10 @@ internal sealed class Review : Form
     async Task RefreshResults(bool apply,ISet<Finding> selected=null)
     {
         bar.Enabled=false;
-        status.Text=apply?"Applying edits…":"Scanning…";
+        busy.Visible=true;
+        scan.Text=apply?"Applying fixes...":"Scanning...";
+        status.Text=apply?"Applying selected edits...":"Scanning project files for findings and installed libraries...";
+        status.Refresh();
         try {
             int applied=0;
             string backup=result?.BackupFolder;
@@ -252,6 +256,6 @@ internal sealed class Review : Form
             if(applied>0) status.Text+=" Backups: "+backup;
             if(problems.Length>0) MessageBox.Show(this,string.Join(Environment.NewLine,problems),"Scan errors");
         } catch(Exception e){selectedFix.Enabled=fix.Enabled=false;grid.DataSource=null;status.Text=e.Message;}
-        finally{bar.Enabled=true;}
+        finally{bar.Enabled=true;busy.Visible=false;scan.Text=result==null?"Scan":"Rescan";}
     }
 }

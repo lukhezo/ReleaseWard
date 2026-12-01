@@ -12,18 +12,23 @@ internal sealed partial class LibraryWindow : Form
     readonly DataGridView grid=new(){Dock=DockStyle.Fill,ReadOnly=true,AllowUserToAddRows=false,MultiSelect=false,SelectionMode=DataGridViewSelectionMode.FullRowSelect,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.DisplayedCells};
     readonly FlowLayoutPanel actions=new(){Dock=DockStyle.Top,AutoSize=true};
     readonly Label status=new(){Dock=DockStyle.Bottom,AutoSize=true};
+    readonly System.Collections.Generic.Dictionary<string,Version> latest=new();
+    readonly Button online=new(){Text="Update all to latest...",AutoSize=true};
+    readonly Button single=new(){Text="Update selected...",AutoSize=true};
+    readonly Button offline=new(){Text="Install local release for selected file...",AutoSize=true};
+    bool checkedReleases;
     Scan inventory;
     public LibraryWindow(string root,Scan scan)
     {
         this.root=root;
         Text="jQuery and Bootstrap updates"; Width=1200;Height=640; StartPosition=FormStartPosition.CenterParent;
-        var online=new Button{Text="Update all to latest...",AutoSize=true};
-        var offline=new Button{Text="Install local release for selected file...",AutoSize=true};
+
+
         online.Click+=async (_,__)=>await UpdateAll();
         offline.Click+=async (_,__)=>await UpdateLocalAsset();
         var packages=new Button{Text="Update packages.config entries...",AutoSize=true,Visible=scan.LegacyPackages.Count>0};
         packages.Click+=async (_,__)=>await UpdateNuGet();
-        var single=new Button{Text="Update selected...",AutoSize=true};
+
         single.Click+=async (_,__)=>await UpdateAll(true);
         var restore=new Button{Text="Revert selected...",AutoSize=true};
         restore.Click+=async (_,__)=>await Revert(false);
@@ -33,20 +38,85 @@ internal sealed partial class LibraryWindow : Form
         report.Click+=async (_,__)=>await PrintReport();
         var reset=new Button{Text="Reset view",AutoSize=true};
         reset.Click+=(_,__)=>{stages.Clear();WindowState=FormWindowState.Normal;Size=new System.Drawing.Size(1200,640);foreach(DataGridViewColumn column in grid.Columns)column.AutoSizeMode=column.Name=="Progress"?DataGridViewAutoSizeColumnMode.None:DataGridViewAutoSizeColumnMode.NotSet;grid.Columns["Progress"].Width=155;ShowAssets(inventory);};
-        actions.Controls.AddRange(new Control[]{online,single,restore,defaults,report,offline,reset,packages});
+        var retry=new Button{Text="Check again",AutoSize=true};
+        retry.Click+=async (_,__)=>await CheckReleases();
+        grid.SelectionChanged+=(_,__)=>UpdateButtons();
+        actions.Controls.AddRange(new Control[]{online,single,restore,defaults,report,offline,retry,reset,packages});
         grid.Columns.Add(new DataGridViewTextBoxColumn{Name="Progress",HeaderText="Progress",Width=155,AutoSizeMode=DataGridViewAutoSizeColumnMode.None});
         grid.CellPainting+=PaintProgress;
         FormClosing+=(_,e)=>{if(!actions.Enabled)e.Cancel=true;};
         Controls.AddRange(new Control[]{grid,actions,status});
         ReviewStyle.Apply(this,"jQuery and Bootstrap updates",online);
         ShowAssets(scan);
+        Shown+=async (_,__)=>await CheckReleases();
     }
     void ShowAssets(Scan scan)
     {
         inventory=scan;
         grid.DataSource=scan.Assets.OrderBy(x=>x.File).ToList();
-        status.Text=$"{scan.Assets.Count} local assets. Update all checks every listed file. {scan.LegacyPackages.Count} classic NuGet library declarations.";
+        DisplayVersions();
     }
+    bool NeedsUpdate(ClientAsset asset) => asset?.Version!=null && latest.TryGetValue(asset.Library,out var target) && asset.Version<target;
+
+    void UpdateButtons()
+    {
+        if(inventory==null)return;
+        var asset=grid.CurrentRow?.DataBoundItem as ClientAsset;
+        online.Enabled=checkedReleases && inventory.Assets.Any(NeedsUpdate);
+        single.Enabled=checkedReleases && NeedsUpdate(asset);
+        offline.Enabled=checkedReleases && asset?.Version!=null && (!latest.ContainsKey(asset.Library) || NeedsUpdate(asset));
+    }
+
+    void DisplayVersions()
+    {
+        int updates=0, unknown=0, newer=0;
+        foreach(var asset in inventory.Assets)
+        {
+            string label;
+            if(asset.Version==null){label="Unknown version";unknown++;}
+            else if(!checkedReleases)label="Checking release...";
+            else if(!latest.TryGetValue(asset.Library,out var target)){label="Check unavailable";unknown++;}
+            else if(asset.Version==target)label="Up to date";
+            else if(asset.Version>target){label="Newer installed";newer++;}
+            else {label="Update to "+target;updates++;}
+            stages[asset.File]=(label=="Up to date"?100:0,label);
+        }
+        grid.Invalidate();
+        status.Text=inventory.Assets.Count==0?"No local jQuery or Bootstrap files found."
+            : !checkedReleases?"Checking installed versions against the latest published releases..."
+            : updates+unknown+newer==0?$"All {inventory.Assets.Count} library files are up to date."
+            : $"{updates} files can be updated. {unknown} could not be verified. {newer} newer than the published release.";
+        UpdateButtons();
+    }
+
+    async Task CheckReleases()
+    {
+        actions.Enabled=false;
+        try
+        {
+            latest.Clear();
+            checks.Clear();
+            checkedReleases=false;
+            DisplayVersions();
+            await Task.WhenAll(inventory.Assets.GroupBy(a=>a.Library).Select(async group=>{
+                try
+                {
+                    var version=await group.First().Latest();
+                    latest[group.Key]=version;
+                    foreach(var asset in group)
+                        checks[asset.File]=$"{DateTime.UtcNow:u} | npm latest {version} | https://registry.npmjs.org/-/package/{group.Key}/dist-tags";
+                }
+                catch(Exception ex)
+                {
+                    foreach(var asset in group)checks[asset.File]="Release check unavailable: "+ex.GetBaseException().Message;
+                }
+            }));
+            checkedReleases=true;
+            DisplayVersions();
+        }
+        finally{actions.Enabled=true;}
+    }
+
     async Task UpdateNuGet()
     {
         if(inventory.LegacyPackages.Count==0){MessageBox.Show(this,"No jQuery or Bootstrap packages.config entries with a unique adjacent C# or VB project were found. For copied assets, select a local file in the library list.");return;}
@@ -86,13 +156,8 @@ internal sealed partial class LibraryWindow : Form
         try
         {
             status.Text="Checking releases and preparing all files...";
-            var assets=selectedOnly?new[]{Selected()}:inventory.Assets.ToArray();
-            var batch=await LibraryBatch.Prepare(root,assets,async a=>{
-                var v=await a.Latest();
-                foreach(var item in assets.Where(i=>i.Library==a.Library))
-                    checks[item.File]=$"{DateTime.UtcNow:u} | npm latest {v} | https://registry.npmjs.org/-/package/{a.Library}/dist-tags";
-                return v;
-            },u=>ClientAsset.Fetch(u,8*1024*1024),Stage);
+            var assets=(selectedOnly?new[]{Selected()}:inventory.Assets.ToArray()).Where(NeedsUpdate).ToArray();
+            var batch=await LibraryBatch.Prepare(root,assets,a=>Task.FromResult(latest[a.Library]),u=>ClientAsset.Fetch(u,8*1024*1024),Stage);
             if(batch.Count==0)
             {
                 status.Text=$"Check complete. {assets.Length} files checked. No updates available for recognized versions.";
@@ -111,7 +176,7 @@ internal sealed partial class LibraryWindow : Form
             if(preview.ShowDialog(this)!=DialogResult.OK){foreach(var a in assets.Where(a=>stages[a.File].Percent==65))Stage(a,0,"Cancelled");status.Text="Update cancelled.";return;}
             var backup=await Task.Run(()=>batch.Apply(root,Stage));
             ShowAssets(await Task.Run(()=>Scan.Run(root,null)));
-            status.Text=$"Updated {batch.Count} files. Backups: {backup}";
+            status.Text+=$" Updated {batch.Count} files. Backups: {backup}";
         }
         catch(Exception e){MarkInterrupted();status.Text="Update could not finish.";MessageBox.Show(this,e.Message,"Library updates");}
         finally{actions.Enabled=true;}
@@ -142,7 +207,7 @@ internal sealed partial class LibraryWindow : Form
             string backup=await Task.Run(()=>batch.Apply(root,Stage));
             var refreshed=await Task.Run(()=>Scan.Run(root,null));
             ShowAssets(refreshed);
-            status.Text="Updated "+asset.File+". Backup: "+backup;
+            status.Text+=" Updated "+asset.File+". Backup: "+backup;
         } catch(Exception e){status.Text="Update failed for "+asset.File;MessageBox.Show(this,e.GetBaseException().Message,"Library update");}
         finally{actions.Enabled=true;}
     }
