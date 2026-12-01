@@ -27,9 +27,11 @@ internal sealed class ClientAsset
         string head=Encoding.UTF8.GetString(bytes,0,Math.Min(4096,bytes.Length)).TrimStart('\uFEFF');
         if (path.EndsWith(".css", StringComparison.OrdinalIgnoreCase))
             head = Regex.Replace(head, @"^\s*@charset\s+""UTF-8""\s*;", "", RegexOptions.IgnoreCase);
+        string variant=match.Groups[3].Value.ToLowerInvariant();
+        string slimSuffix=library=="jquery" && (variant==".slim.js" || variant==".slim.min.js") ? @"(?:\+slim)?" : "";
         var banner=Regex.Match(head,@"^\s*/\*[\s*!]*(?:@preserve\s+)?"+library+
-            @"(?: JavaScript Library)?\s+v?(\d+\.\d+\.\d+)(?=[\s|(*]|$)",RegexOptions.IgnoreCase);
-        return new ClientAsset{File=path,Library=library,Variant=match.Groups[3].Value.ToLowerInvariant(),
+            @"(?: JavaScript Library)?\s+v?(\d+\.\d+\.\d+)"+slimSuffix+@"(?=[\s|(*]|$)",RegexOptions.IgnoreCase);
+        return new ClientAsset{File=path,Library=library,Variant=variant,
             FilenameVersion=match.Groups[2].Value,Version=banner.Success?System.Version.Parse(banner.Groups[1].Value):null};
     }
     internal byte[] ApprovedRelease(string path,out Version version)
