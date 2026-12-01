@@ -10,7 +10,9 @@ internal sealed class Review : Form
 {
     readonly DataGridView grid=new(){Dock=DockStyle.Fill,AutoGenerateColumns=false,EditMode=DataGridViewEditMode.EditOnEnter,SelectionMode=DataGridViewSelectionMode.FullRowSelect,AllowUserToAddRows=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.DisplayedCells};
     readonly FlowLayoutPanel bar=new(){Dock=DockStyle.Top,AutoSize=true};
-    readonly Button fix=new(){Text="Fix all approved",AutoSize=true};
+    readonly Button scan=new(){Text="Scan",AutoSize=true};
+    readonly Button libraries=new(){Text="jQuery / Bootstrap updates...",AutoSize=true,Enabled=false};
+    readonly Button fix=new(){Text="Fix all approved",AutoSize=true,Enabled=false};
     readonly Label status=new(){Dock=DockStyle.Bottom,AutoSize=true};
     readonly string root;
     string pins;
@@ -51,7 +53,7 @@ internal sealed class Review : Form
         };
         grid.CellValueChanged+=(_,e)=>{if(e.RowIndex>=0 && e.ColumnIndex==0)UpdateFixButton();};
         selectedFix.Enabled=false;
-        var scan=new Button{Text="Rescan",AutoSize=true};
+        status.Text="Select Scan to check this project.";
         var load=new Button{Text="Load trusted pins…",AutoSize=true};
         scan.Click+=async (_,__)=>await RefreshResults(false);
         load.Click+=async (_,__)=>{
@@ -85,7 +87,7 @@ internal sealed class Review : Form
             } catch(Exception e){MessageBox.Show(this,e.Message,"Evidence import");}
             finally{bar.Enabled=true;}
         };
-        var libraries=new Button{Text="jQuery / Bootstrap updates...",AutoSize=true};
+
         libraries.Click+=async (_,__)=>{
             if(result==null)return;
             using(var window=new LibraryWindow(root,result))window.ShowDialog(this);
@@ -172,7 +174,7 @@ internal sealed class Review : Form
 
         Controls.AddRange(new Control[]{grid,more,bar,status});
         ReviewStyle.Apply(this,"Security findings",scan);
-        Shown+=async (_,__)=>await RefreshResults(false);
+
     }
     void OpenFinding(Finding finding)
     {
@@ -221,6 +223,11 @@ internal sealed class Review : Form
                 };
                 row.Cells["Pick"].ReadOnly=true;
             }
+            if(row.DataBoundItem is Finding item)
+            {
+                string help=FindingHelp.Describe(item);
+                foreach(DataGridViewCell cell in row.Cells)cell.ToolTipText=help;
+            }
         }
         grid.ClearSelection();
         UpdateFixButton();
@@ -237,6 +244,8 @@ internal sealed class Review : Form
             if(apply){applied=await Task.Run(()=>result.Apply(selected));sessionEdits.AddRange(result.Applied);errors=result.Errors.ToArray();}
             result=await Task.Run(()=>Scan.Run(root,pins,null,true));
             BindFindings(result.Findings.OrderByDescending(x=>x.Fixable).ThenBy(x=>x.File).ThenBy(x=>x.Line).ToList());
+            scan.Text="Rescan";
+            libraries.Enabled=true;
             fix.Enabled=result.Findings.Any(x=>x.Fixable);
             var problems=errors.Concat(result.Errors).Distinct().ToArray();
             status.Text=$"{result.Files} files scanned. {result.Assets.Count} client library files. {result.FindingCount} findings. {problems.Length} errors."+(apply?$" Applied {applied} edits.":"");

@@ -6,10 +6,13 @@ $type=$assembly.GetType('BeautifyCode.Review')
 $flags=[Reflection.BindingFlags]'Instance,NonPublic'
 $form=$type.GetConstructors($flags)[0].Invoke(@($PSScriptRoot,$null))
 try {
+    $scan=$type.GetField('scan',$flags).GetValue($form)
+    if($scan.Text -ne 'Scan'){throw 'Expected Scan at startup'}
     $form.BindingContext=New-Object System.Windows.Forms.BindingContext
     $list=New-Object 'System.Collections.Generic.List[BeautifyCode.Finding]'
     foreach($eligible in $true,$true,$false){
         $finding=New-Object BeautifyCode.Finding
+        $finding.Rule='CVE-2020-11022'
         if($eligible){$finding.GetType().GetField('Insert',$flags).SetValue($finding,'replacement')}
         $list.Add($finding)
     }
@@ -18,6 +21,10 @@ try {
     $parameters[0]=$list.psobject.BaseObject
     $bind.Invoke($form,$parameters)
     $grid=$type.GetField('grid',$flags).GetValue($form)
+    foreach($row in $grid.Rows){
+        if($row.Cells["Rule"].ToolTipText -notmatch 'Common Vulnerabilities and Exposures' -or
+           $row.Cells["Guidance"].ToolTipText -notmatch 'github.com/jquery/jquery/security/advisories'){throw 'Missing advisory tooltip'}
+    }
     $button=$type.GetField('selectedFix',$flags).GetValue($form)
     $formatErrors=New-Object 'System.Collections.Generic.List[string]'
     $grid.add_DataError({param($sender,$eventArgs) $formatErrors.Add($eventArgs.Exception.Message)})
