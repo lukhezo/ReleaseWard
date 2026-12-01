@@ -21,6 +21,9 @@ internal sealed class Scan
     readonly Dictionary<string,byte[]> snapshots = new();
     readonly string root;
     static readonly UTF8Encoding Utf8 = new(false,true);
+    static readonly Encoding Utf8Bom = new UTF8Encoding(true,true);
+    static readonly Encoding Western = Encoding.GetEncoding(1252,EncoderFallback.ExceptionFallback,DecoderFallback.ExceptionFallback);
+    static readonly HashSet<string> Markup = new(StringComparer.OrdinalIgnoreCase){".cshtml",".html",".htm",".aspx",".ascx",".master"};
     static readonly HashSet<string> Ignored = new(StringComparer.OrdinalIgnoreCase)
         {".git",".vs","bin","obj","packages","node_modules"};
     Scan(string root) { this.root=root; }
@@ -57,7 +60,7 @@ internal sealed class Scan
                     bool manifest=ProjectInventory.Manifest(entry.Name);
                     bool asset=ClientAsset.Candidate(entry.Name);
                     bool locked=feed!=null && entry.Name.Equals("packages.lock.json",StringComparison.OrdinalIgnoreCase);
-                    if(!locked && !config && !manifest && !asset && !new[]{".cshtml",".html",".htm",".aspx",".ascx",".master"}.Contains(entry.Extension,StringComparer.OrdinalIgnoreCase)) continue;
+                    if(!locked && !config && !manifest && !asset && !Markup.Contains(entry.Extension)) continue;
                     try {
                         var bytes=File.ReadAllBytes(entry.FullName);
 
@@ -73,7 +76,7 @@ internal sealed class Scan
                             scan.Files++;
                             continue;
                         }
-                        var source=Decode(bytes,out _);
+                        var source=Decode(bytes,relative,out _);
                         if(feed!=null && (entry.Extension.Equals(".csproj",StringComparison.OrdinalIgnoreCase) || entry.Extension.Equals(".vbproj",StringComparison.OrdinalIgnoreCase)) &&
                             !File.Exists(Path.Combine(dir,"packages.lock.json")) && !File.Exists(Path.Combine(dir,"packages.config")))
                             scan.Errors.Add(relative+" - no adjacent resolved dependency inventory. NuGet coverage unknown for this project.");
@@ -134,11 +137,23 @@ internal sealed class Scan
         catch(FormatException){return false;}
     }
     static byte[] Hash(byte[] data){using var sha=SHA256.Create();return sha.ComputeHash(data);}
-    static string Decode(byte[] data,out bool bom)
+    static string Decode(byte[] data,string path,out Encoding encoding)
     {
-        bom=data.Length>=3 && data[0]==239 && data[1]==187 && data[2]==191;
-        if(Array.IndexOf(data,(byte)0)>=0) throw new InvalidDataException("Only UTF-8 source is supported.");
-        return Utf8.GetString(data,bom?3:0,data.Length-(bom?3:0));
+        if(Array.IndexOf(data,(byte)0)>=0)
+            throw new InvalidDataException("This file contains null bytes. Check its encoding before scanning.");
+        bool bom=data.Length>=3 && data[0]==239 && data[1]==187 && data[2]==191;
+        encoding=bom?Utf8Bom:Utf8;
+        int offset=bom?3:0;
+        try { return encoding.GetString(data,offset,data.Length-offset); }
+        catch(DecoderFallbackException) when(!bom && Markup.Contains(Path.GetExtension(path)))
+        {
+            // Older Windows templates often contain single-byte punctuation such as 0x96 (en dash).
+            encoding=Western;
+            string source=encoding.GetString(data);
+            if(!encoding.GetBytes(source).SequenceEqual(data))
+                throw new InvalidDataException("The template cannot be read losslessly as Windows-1252.");
+            return source;
+        }
     }
     internal readonly List<Finding> Applied = new();
     internal int Apply(ISet<Finding> selected=null)
@@ -158,10 +173,10 @@ internal sealed class Scan
                 held.CopyTo(content);
                 var bytes=content.ToArray();
                 if(!Hash(bytes).SequenceEqual(file.Value)) throw new IOException("File changed after scan. Rescan before editing.");
-                string updated=Decode(bytes,out var bom);
+                string updated=Decode(bytes,file.Key,out var encoding);
 
                 foreach(var edit in edits) updated=updated.Remove(edit.At,edit.RemoveLength).Insert(edit.At,edit.Insert);
-                File.WriteAllText(temp,updated,new UTF8Encoding(bom,true));
+                File.WriteAllText(temp,updated,encoding);
                 var backup=Path.Combine(BackupFolder,file.Key);
                 Directory.CreateDirectory(Path.GetDirectoryName(backup));
                 File.Replace(temp,path,backup);
